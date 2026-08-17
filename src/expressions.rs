@@ -1,1033 +1,4 @@
-// use crate::tokens::Span;
-// use serde::{Deserialize, Serialize};
-use std::fmt;
-
-// /// Helper function for serde default value
-fn default_true() -> bool {
-    true
-}
-
-fn is_true(v: &bool) -> bool {
-    *v
-}
-
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-// #[serde(rename_all = "snake_case")]
 pub enum Expression {
-    // A,
-    // B,
-    // C,
-    // D,
-    // E,
-    // F,
-    // G,
-    // H,
-    // I,
-    // J,
-    // K,
-    // L,
-    // M,
-    // N,
-    // O,
-    // P,
-    // Q,
-    // R,
-    // S,
-    // T,
-    // U,
-    // V,
-    // W,
-    // X,
-    // Y,
-    // Z,
-    // AA(bool),
-    // AB(bool),
-    // AC(bool),
-    // AD(bool),
-    // AE(bool),
-    // AF(bool),
-    // AG(bool),
-    // AH(bool),
-    // AI(bool),
-    // AJ(bool),
-    // AK(bool),
-    // AL(bool),
-    // AM(bool),
-    // AN(bool),
-    // AO(bool),
-    // AQ(bool),
-    // AR(bool),
-    // AS(bool),
-    // AT(bool),
-    // AU(bool),
-    // AV(bool),
-    // AW(bool),
-    // AX(bool),
-    // AY(bool),
-    // AZ(bool),
-    // BA(bool),
-    // BB(bool),
-    // BC(bool),
-    // BD(bool),
-    // BE(bool),
-    // BF(bool),
-    // BG(bool),
-    // BH(bool),
-    // BI(bool),
-    // BJ(bool),
-    // BK(bool),
-    // BL(bool),
-    // BM(bool),
-    // BN(bool),
-    // BO(bool),
-    // BP(bool),
-    // BQ(bool),
-    // BR(bool),
-    // BS(bool),
-    // BT(bool),
-    // BU(bool),
-    // BV(bool),
-    // BW(bool),
-    // BX(bool),
-    // BY(bool),
-    // BZ(bool),
-    // CA(bool),
-    // CB(bool),
-    // CC(bool),
-    // CD(bool),
-    // CE(bool),
-    // CF(bool),
-    // CG(bool),
-    // CH(bool),
-    // CI(bool),
-    // CJ(bool),
-    // CK(bool),
-    // CL(bool),
-    // CM(bool),
-    // CN(bool),
-    // CO(bool),
-    // CP(bool),
-    // CQ(bool),
-    // CR(bool),
-    // CS(bool),
-    // CT(bool),
-    // CU(bool),
-    // CV(bool),
-    // CW(bool),
-    // CX(bool),
-    // CY(bool),
-    // CZ(bool),
-    // DA(bool),
-    // DB(bool),
-    // DC(bool),
-    // DD(bool),
-    // DE(bool),
-    // DF(bool),
-    // DG(bool),
-    // DH(bool),
-    // DI(bool),
-    // DJ(bool),
-    // DK(bool),
-    // DL(bool),
-    // DM(bool),
-    // DN(bool),
-    // DO(bool),
-    // DP(bool),
-    // DQ(bool),
-    // DR(bool),
-    // DS(bool),
-    // DT(bool),
-    // DU(bool),
-    // DV(bool),
-    // DW(bool),
-    // DX(bool),
-    // DY(bool),
-    // DZ(bool),
-    // EA(bool),
-    // EB(bool),
-    // EC(bool),
-    // ED(bool),
-    // EE(bool),
-    // EF(bool),
-    // EG(bool),
-    // EH(bool),
-    // EI(bool),
-    // EJ(bool),
-    // EK(bool),
-    // EL(bool),
-    // EM(bool),
-    // EN(bool),
-    // EO(bool),
-    // EP(bool),
-    // EQ(bool),
-    // ER(bool),
-    // ES(bool),
-    // ET(bool),
-    // EU(bool),
-    // EV(bool),
-    // EW(bool),
-    // EX(bool),
-    // EY(bool),
-    // EZ(bool),
-    // FA(bool),
-    // FB(bool),
-    // FC(bool),
-    // FD(bool),
-    // FE(bool),
-    // FF(bool),
-    // FG(bool),
-    // FH(bool),
-    // FI(bool),
-    // FJ(bool),
-    // FK(bool),
-    // FL(bool),
-    // FM(bool),
-    // FN(bool),
-    // FO(bool),
-    // FP(bool),
-    // FQ(bool),
-    // FR(bool),
-    // FS(bool),
-    // FT(bool),
-    // FU(bool),
-    // FV(bool),
-    // FW(bool),
-    // FX(bool),
-    // FY(bool),
-    // FZ(bool),
-    // GA(bool),
-    // GB(bool),
-    // GC(bool),
-    // GD(bool),
-    // GE(bool),
-    // GF(bool),
-    // GG(bool),
-    // GH(bool),
-    // GI(bool),
-    // GJ(bool),
-    // GK(bool),
-    // GL(bool),
-    // GM(bool),
-    // GN(bool),
-    // GO(bool),
-    // GP(bool),
-    // GQ(bool),
-    // GR(bool),
-    // GS(bool),
-    // GT(bool),
-    // GU(bool),
-    // GV(bool),
-    // GW(bool),
-    // GX(bool),
-    // GY(bool),
-    // GZ(bool),
-    // HA(bool),
-    // HB(bool),
-    // HC(bool),
-    // HD(bool),
-    // HE(bool),
-    // HF(bool),
-    // HG(bool),
-    // HH(bool),
-    // HI(bool),
-    // HJ(bool),
-    // HK(bool),
-    // HL(bool),
-    // HM(bool),
-    // HN(bool),
-    // HO(bool),
-    // HP(bool),
-    // HQ(bool),
-    // HR(bool),
-    // HS(bool),
-    // HT(bool),
-    // HU(bool),
-    // HV(bool),
-    // HW(bool),
-    // HX(bool),
-    // HY(bool),
-    // HZ(bool),
-    // IA(bool),
-    // IB(bool),
-    // IC(bool),
-    // ID(bool),
-    // IE(bool),
-    // IF(bool),
-    // IG(bool),
-    // IH(bool),
-    // II(bool),
-    // IJ(bool),
-    // IK(bool),
-    // IL(bool),
-    // IM(bool),
-    // IN(bool),
-    // IO(bool),
-    // IP(bool),
-    // IQ(bool),
-    // IR(bool),
-    // IS(bool),
-    // IT(bool),
-    // IU(bool),
-    // IV(bool),
-    // IW(bool),
-    // IX(bool),
-    // IY(bool),
-    // IZ(bool),
-    // JA(bool),
-    // JB(bool),
-    // JC(bool),
-    // JD(bool),
-    // JE(bool),
-    // JF(bool),
-    // JG(bool),
-    // JH(bool),
-    // JI(bool),
-    // JJ(bool),
-    // JK(bool),
-    // JL(bool),
-    // JM(bool),
-    // JN(bool),
-    // JO(bool),
-    // JP(bool),
-    // JQ(bool),
-    // JR(bool),
-    // JS(bool),
-    // JT(bool),
-    // JU(bool),
-    // JV(bool),
-    // JW(bool),
-    // JX(bool),
-    // JY(bool),
-    // JZ(bool),
-    // KA(bool),
-    // KB(bool),
-    // KC(bool),
-    // KD(bool),
-    // KE(bool),
-    // KF(bool),
-    // KG(bool),
-    // KH(bool),
-    // KI(bool),
-    // KJ(bool),
-    // KK(bool),
-    // KL(bool),
-    // KM(bool),
-    // KN(bool),
-    // KO(bool),
-    // KP(bool),
-    // KQ(bool),
-    // KR(bool),
-    // KS(bool),
-    // KT(bool),
-    // KU(bool),
-    // KV(bool),
-    // KW(bool),
-    // KX(bool),
-    // KY(bool),
-    // KZ(bool),
-    // LA(bool),
-    // LB(bool),
-    // LC(bool),
-    // LD(bool),
-    // LE(bool),
-    // LF(bool),
-    // LG(bool),
-    // LH(bool),
-    // LI(bool),
-    // LJ(bool),
-    // LK(bool),
-    // LL(bool),
-    // LM(bool),
-    // LN(bool),
-    // LO(bool),
-    // LP(bool),
-    // LQ(bool),
-    // LR(bool),
-    // LS(bool),
-    // LT(bool),
-    // LU(bool),
-    // LV(bool),
-    // LW(bool),
-    // LX(bool),
-    // LY(bool),
-    // LZ(bool),
-    // MA(bool),
-    // MB(bool),
-    // MC(bool),
-    // MD(bool),
-    // ME(bool),
-    // MF(bool),
-    // MG(bool),
-    // MH(bool),
-    // MI(bool),
-    // MJ(bool),
-    // MK(bool),
-    // ML(bool),
-    // MM(bool),
-    // MN(bool),
-    // MO(bool),
-    // MP(bool),
-    // MQ(bool),
-    // MR(bool),
-    // MS(bool),
-    // MT(bool),
-    // MU(bool),
-    // MV(bool),
-    // MW(bool),
-    // MX(bool),
-    // MY(bool),
-    // MZ(bool),
-    // NA(bool),
-    // NB(bool),
-    // NC(bool),
-    // ND(bool),
-    // NE(bool),
-    // NF(bool),
-    // NG(bool),
-    // NH(bool),
-    // NI(bool),
-    // NJ(bool),
-    // NK(bool),
-    // NL(bool),
-    // NM(bool),
-    // NN(bool),
-    // NO(bool),
-    // NP(bool),
-    // NQ(bool),
-    // NR(bool),
-    // NS(bool),
-    // NT(bool),
-    // NU(bool),
-    // NV(bool),
-    // NW(bool),
-    // NX(bool),
-    // NY(bool),
-    // NZ(bool),
-    // OA(bool),
-    // OB(bool),
-    // OC(bool),
-    // OD(bool),
-    // OE(bool),
-    // OF(bool),
-    // OG(bool),
-    // OH(bool),
-    // OI(bool),
-    // OJ(bool),
-    // OK(bool),
-    // OL(bool),
-    // OM(bool),
-    // ON(bool),
-    // OO(bool),
-    // OP(bool),
-    // OQ(bool),
-    // OR(bool),
-    // OS(bool),
-    // OT(bool),
-    // OU(bool),
-    // OV(bool),
-    // OW(bool),
-    // OX(bool),
-    // OY(bool),
-    // OZ(bool),
-    // PA(bool),
-    // PB(bool),
-    // PC(bool),
-    // PD(bool),
-    // PE(bool),
-    // PF(bool),
-    // PG(bool),
-    // PH(bool),
-    // PI(bool),
-    // PJ(bool),
-    // PK(bool),
-    // PL(bool),
-    // PM(bool),
-    // PN(bool),
-    // PO(bool),
-    // PP(bool),
-    // PQ(bool),
-    // PR(bool),
-    // PS(bool),
-    // PT(bool),
-    // PU(bool),
-    // PV(bool),
-    // PW(bool),
-    // PX(bool),
-    // PY(bool),
-    // PZ(bool),
-    // QA(bool),
-    // QB(bool),
-    // QC(bool),
-    // QD(bool),
-    // QE(bool),
-    // QF(bool),
-    // QG(bool),
-    // QH(bool),
-    // QI(bool),
-    // QJ(bool),
-    // QK(bool),
-    // QL(bool),
-    // QM(bool),
-    // QN(bool),
-    // QO(bool),
-    // QP(bool),
-    // QQ(bool),
-    // QR(bool),
-    // QS(bool),
-    // QT(bool),
-    // QU(bool),
-    // QV(bool),
-    // QW(bool),
-    // QX(bool),
-    // QY(bool),
-    // QZ(bool),
-    // RA(bool),
-    // RB(bool),
-    // RC(bool),
-    // RD(bool),
-    // RE(bool),
-    // RF(bool),
-    // RG(bool),
-    // RH(bool),
-    // RI(bool),
-    // RJ(bool),
-    // RK(bool),
-    // RL(bool),
-    // RM(bool),
-    // RN(bool),
-    // RO(bool),
-    // RP(bool),
-    // RQ(bool),
-    // RR(bool),
-    // RS(bool),
-    // RT(bool),
-    // RU(bool),
-    // RV(bool),
-    // RW(bool),
-    // RX(bool),
-    // RY(bool),
-    // RZ(bool),
-    // SA(bool),
-    // SB(bool),
-    // SC(bool),
-    // SD(bool),
-    // SE(bool),
-    // SF(bool),
-    // SG(bool),
-    // SH(bool),
-    // SI(bool),
-    // SJ(bool),
-    // SK(bool),
-    // SL(bool),
-    // SM(bool),
-    // SN(bool),
-    // SO(bool),
-    // SP(bool),
-    // SQ(bool),
-    // SR(bool),
-    // SS(bool),
-    // ST(bool),
-    // SU(bool),
-    // SV(bool),
-    // SW(bool),
-    // SX(bool),
-    // SY(bool),
-    // SZ(bool),
-    // TA(bool),
-    // TB(bool),
-    // TC(bool),
-    // TD(bool),
-    // TE(bool),
-    // TF(bool),
-    // TG(bool),
-    // TH(bool),
-    // TI(bool),
-    // TJ(bool),
-    // TK(bool),
-    // TL(bool),
-    // TM(bool),
-    // TN(bool),
-    // TO(bool),
-    // TP(bool),
-    // TQ(bool),
-    // TR(bool),
-    // TS(bool),
-    // TT(bool),
-    // TU(bool),
-    // TV(bool),
-    // TW(bool),
-    // TX(bool),
-    // TY(bool),
-    // TZ(bool),
-    // UA(bool),
-    // UB(bool),
-    // UC(bool),
-    // UD(bool),
-    // UE(bool),
-    // UF(bool),
-    // UG(bool),
-    // UH(bool),
-    // UI(bool),
-    // UJ(bool),
-    // UK(bool),
-    // UL(bool),
-    // UM(bool),
-    // UN(bool),
-    // UO(bool),
-    // UP(bool),
-    // UQ(bool),
-    // UR(bool),
-    // US(bool),
-    // UT(bool),
-    // UU(bool),
-    // UV(bool),
-    // UW(bool),
-    // UX(bool),
-    // UY(bool),
-    // UZ(bool),
-    // VA(bool),
-    // VB(bool),
-    // VC(bool),
-    // VD(bool),
-    // VE(bool),
-    // VF(bool),
-    // VG(bool),
-    // VH(bool),
-    // VI(bool),
-    // VJ(bool),
-    // VK(bool),
-    // VL(bool),
-    // VM(bool),
-    // VN(bool),
-    // VO(bool),
-    // VP(bool),
-    // VQ(bool),
-    // VR(bool),
-    // VS(bool),
-    // VT(bool),
-    // VU(bool),
-    // VV(bool),
-    // VW(bool),
-    // VX(bool),
-    // VY(bool),
-    // VZ(bool),
-    // WA(bool),
-    // WB(bool),
-    // WC(bool),
-    // WD(bool),
-    // WE(bool),
-    // WF(bool),
-    // WG(bool),
-    // WH(bool),
-    // WI(bool),
-    // WJ(bool),
-    // WK(bool),
-    // WL(bool),
-    // WM(bool),
-    // WN(bool),
-    // WO(bool),
-    // WP(bool),
-    // WQ(bool),
-    // WR(bool),
-    // WS(bool),
-    // WT(bool),
-    // WU(bool),
-    // WV(bool),
-    // WW(bool),
-    // WX(bool),
-    // WY(bool),
-    // WZ(bool),
-    // XA(bool),
-    // XB(bool),
-    // XC(bool),
-    // XD(bool),
-    // XE(bool),
-    // XF(bool),
-    // XG(bool),
-    // XH(bool),
-    // XI(bool),
-    // XJ(bool),
-    // XK(bool),
-    // XL(bool),
-    // XM(bool),
-    // XN(bool),
-    // XO(bool),
-    // XP(bool),
-    // XQ(bool),
-    // XR(bool),
-    // XS(bool),
-    // XT(bool),
-    // XU(bool),
-    // XV(bool),
-    // XW(bool),
-    // XX(bool),
-    // XY(bool),
-    // XZ(bool),
-    // YA(bool),
-    // YB(bool),
-    // YC(bool),
-    // YD(bool),
-    // YE(bool),
-    // YF(bool),
-    // YG(bool),
-    // YH(bool),
-    // YI(bool),
-    // YJ(bool),
-    // YK(bool),
-    // YL(bool),
-    // YM(bool),
-    // YN(bool),
-    // YO(bool),
-    // YP(bool),
-    // YQ(bool),
-    // YR(bool),
-    // YS(bool),
-    // YT(bool),
-    // YU(bool),
-    // YV(bool),
-    // YW(bool),
-    // YX(bool),
-    // YY(bool),
-    // YZ(bool),
-    // ZA(bool),
-    // ZB(bool),
-    // ZC(bool),
-    // ZD(bool),
-    // ZE(bool),
-    // ZF(bool),
-    // ZG(bool),
-    // ZH(bool),
-    // ZI(bool),
-    // ZJ(bool),
-    // ZK(bool),
-    // ZL(bool),
-    // ZM(bool),
-    // ZN(bool),
-    // ZO(bool),
-    // ZP(bool),
-    // ZQ(bool),
-    // ZR(bool),
-    // ZS(bool),
-    // ZT(bool),
-    // ZU(bool),
-    // ZV(bool),
-    // ZW(bool),
-    // ZX(bool),
-    // ZY(bool),
-    // ZZ(bool),
-    // AAA(Box<bool>),
-    // AAB(Box<bool>),
-    // AAC(Box<bool>),
-    // AAD(Box<bool>),
-    // AAE(Box<bool>),
-    // AAF(Box<bool>),
-    // AAG(Box<bool>),
-    // AAH(Box<bool>),
-    // AAI(Box<bool>),
-    // AAJ(Box<bool>),
-    // AAK(Box<bool>),
-    // AAL(Box<bool>),
-    // AAM(Box<bool>),
-    // AAN(Box<bool>),
-    // AAO(Box<bool>),
-    // AAP(Box<bool>),
-    // AAQ(Box<bool>),
-    // AAR(Box<bool>),
-    // AAS(Box<bool>),
-    // AAT(Box<bool>),
-    // AAU(Box<bool>),
-    // AAV(Box<bool>),
-    // AAW(Box<bool>),
-    // AAX(Box<bool>),
-    // AAY(Box<bool>),
-    // AAZ(Box<bool>),
-    // ABA(Box<bool>),
-    // ABB(Box<bool>),
-    // ABC(Box<bool>),
-    // ABD(Box<bool>),
-    // ABE(Box<bool>),
-    // ABF(Box<bool>),
-    // ABG(Box<bool>),
-    // ABH(Box<bool>),
-    // ABI(Box<bool>),
-    // ABJ(Box<bool>),
-    // ABK(Box<bool>),
-    // ABL(Box<bool>),
-    // ABM(Box<bool>),
-    // ABN(Box<bool>),
-    // ABO(Box<bool>),
-    // ABP(Box<bool>),
-    // ABQ(Box<bool>),
-    // ABR(Box<bool>),
-    // ABS(Box<bool>),
-    // ABT(Box<bool>),
-    // ABU(Box<bool>),
-    // ABV(Box<bool>),
-    // ABW(Box<bool>),
-    // ABX(Box<bool>),
-    // ABY(Box<bool>),
-    // ABZ(Box<bool>),
-    // ACA(Box<bool>),
-    // ACB(Box<bool>),
-    // ACC(Box<bool>),
-    // ACD(Box<bool>),
-    // ACE(Box<bool>),
-    // ACF(Box<bool>),
-    // ACG(Box<bool>),
-    // ACH(Box<bool>),
-    // ACI(Box<bool>),
-    // ACJ(Box<bool>),
-    // ACK(Box<bool>),
-    // ACL(Box<bool>),
-    // ACM(Box<bool>),
-    // ACN(Box<bool>),
-    // ACO(Box<bool>),
-    // ACP(Box<bool>),
-    // ACQ(Box<bool>),
-    // ACR(Box<bool>),
-    // ACS(Box<bool>),
-    // ACT(Box<bool>),
-    // ACU(Box<bool>),
-    // ACV(Box<bool>),
-    // ACW(Box<bool>),
-    // ACX(Box<bool>),
-    // ACY(Box<bool>),
-    // ACZ(Box<bool>),
-    // ADA(Box<bool>),
-    // ADB(Box<bool>),
-    // ADC(Box<bool>),
-    // ADD(Box<bool>),
-    // ADE(Box<bool>),
-    // ADF(Box<bool>),
-    // ADG(Box<bool>),
-    // ADH(Box<bool>),
-    // ADI(Box<bool>),
-    // ADJ(Box<bool>),
-    // ADK(Box<bool>),
-    // ADL(Box<bool>),
-    // ADM(Box<bool>),
-    // ADN(Box<bool>),
-    // ADO(Box<bool>),
-    // ADP(Box<bool>),
-    // ADQ(Box<bool>),
-    // ADR(Box<bool>),
-    // ADS(Box<bool>),
-    // ADT(Box<bool>),
-    // ADU(Box<bool>),
-    // ADV(Box<bool>),
-    // ADW(Box<bool>),
-    // ADX(Box<bool>),
-    // ADY(Box<bool>),
-    // ADZ(Box<bool>),
-    // AEA(Box<bool>),
-    // AEB(Box<bool>),
-    // AEC(Box<bool>),
-    // AED(Box<bool>),
-    // AEE(Box<bool>),
-    // AEF(Box<bool>),
-    // AEG(Box<bool>),
-    // AEH(Box<bool>),
-    // AEI(Box<bool>),
-    // AEJ(Box<bool>),
-    // AEK(Box<bool>),
-    // AEL(Box<bool>),
-    // AEM(Box<bool>),
-    // AEN(Box<bool>),
-    // AEO(Box<bool>),
-    // AEP(Box<bool>),
-    // AEQ(Box<bool>),
-    // AER(Box<bool>),
-    // AES(Box<bool>),
-    // AET(Box<bool>),
-    // AEU(Box<bool>),
-    // AEV(Box<bool>),
-    // AEW(Box<bool>),
-    // AEX(Box<bool>),
-    // AEY(Box<bool>),
-    // AEZ(Box<bool>),
-    // AFA(Box<bool>),
-    // AFB(Box<bool>),
-    // AFC(Box<bool>),
-    // AFD(Box<bool>),
-    // AFE(Box<bool>),
-    // AFF(Box<bool>),
-    // AFG(Box<bool>),
-    // AFH(Box<bool>),
-    // AFI(Box<bool>),
-    // AFJ(Box<bool>),
-    // AFK(Box<bool>),
-    // AFL(Box<bool>),
-    // AFM(Box<bool>),
-    // AFN(Box<bool>),
-    // AFO(Box<bool>),
-    // AFP(Box<bool>),
-    // AFQ(Box<bool>),
-    // AFR(Box<bool>),
-    // AFS(Box<bool>),
-    // AFT(Box<bool>),
-    // AFU(Box<bool>),
-    // AFV(Box<bool>),
-    // AFW(Box<bool>),
-    // AFX(Box<bool>),
-    // AFY(Box<bool>),
-    // AFZ(Box<bool>),
-    // AGA(Box<bool>),
-    // AGB(Box<bool>),
-    // AGC(Box<bool>),
-    // AGD(Box<bool>),
-    // AGE(Box<bool>),
-    // AGF(Box<bool>),
-    // AGG(Box<bool>),
-    // AGH(Box<bool>),
-    // AGI(Box<bool>),
-    // AGJ(Box<bool>),
-    // AGK(Box<bool>),
-    // AGL(Box<bool>),
-    // AGM(Box<bool>),
-    // AGN(Box<bool>),
-    // AGO(Box<bool>),
-    // AGP(Box<bool>),
-    // AGQ(Box<bool>),
-    // AGR(Box<bool>),
-    // AGS(Box<bool>),
-    // AGT(Box<bool>),
-    // AGU(Box<bool>),
-    // AGV(Box<bool>),
-    // AGW(Box<bool>),
-    // AGX(Box<bool>),
-    // AGY(Box<bool>),
-    // AGZ(Box<bool>),
-    // AHA(Box<bool>),
-    // AHB(Box<bool>),
-    // AHC(Box<bool>),
-    // AHD(Box<bool>),
-    // AHE(Box<bool>),
-    // AHF(Box<bool>),
-    // AHG(Box<bool>),
-    // AHH(Box<bool>),
-    // AHI(Box<bool>),
-    // AHJ(Box<bool>),
-    // AHK(Box<bool>),
-    // AHL(Box<bool>),
-    // AHM(Box<bool>),
-    // AHN(Box<bool>),
-    // AHO(Box<bool>),
-    // AHP(Box<bool>),
-    // AHQ(Box<bool>),
-    // AHR(Box<bool>),
-    // AHS(Box<bool>),
-    // AHT(Box<bool>),
-    // AHU(Box<bool>),
-    // AHV(Box<bool>),
-    // AHW(Box<bool>),
-    // AHX(Box<bool>),
-    // AHY(Box<bool>),
-    // AHZ(Box<bool>),
-    // AIA(Box<bool>),
-    // AIB(Box<bool>),
-    // AIC(Box<bool>),
-    // AID(Box<bool>),
-    // AIE(Box<bool>),
-    // AIF(Box<bool>),
-    // AIG(Box<bool>),
-    // AIH(Box<bool>),
-    // AII(Box<bool>),
-    // AIJ(Box<bool>),
-    // AIK(Box<bool>),
-    // AIL(Box<bool>),
-    // AIM(Box<bool>),
-    // AIN(Box<bool>),
-    // AIO(Box<bool>),
-    // AIP(Box<bool>),
-    // AIQ(Box<bool>),
-    // AIR(Box<bool>),
-    // AIS(Box<bool>),
-    // AIT(Box<bool>),
-    // AIU(Box<bool>),
-    // AIV(Box<bool>),
-    // AIW(Box<bool>),
-    // AIX(Box<bool>),
-    // AIY(Box<bool>),
-    // AIZ(Box<bool>),
-    // AJA(Box<bool>),
-    // AJB(Box<bool>),
-    // AJC(Box<bool>),
-    // AJD(Box<bool>),
-    // AJE(Box<bool>),
-    // AJF(Box<bool>),
-    // AJG(Box<bool>),
-    // AJH(Box<bool>),
-    // AJI(Box<bool>),
-    // AJJ(Box<bool>),
-    // AJK(Box<bool>),
-    // AJL(Box<bool>),
-    // AJM(Box<bool>),
-    // AJN(Box<bool>),
-    // AJO(Box<bool>),
-    // AJP(Box<bool>),
-    // AJQ(Box<bool>),
-    // AJR(Box<bool>),
-    // AJS(Box<bool>),
-    // AJT(Box<bool>),
-    // AJU(Box<bool>),
-    // AJV(Box<bool>),
-    // AJW(Box<bool>),
-    // AJX(Box<bool>),
-    // AJY(Box<bool>),
-    // AJZ(Box<bool>),
-    // AKA(Box<bool>),
-    // AKB(Box<bool>),
-    // AKC(Box<bool>),
-    // AKD(Box<bool>),
-    // AKE(Box<bool>),
-    // AKF(Box<bool>),
-    // AKG(Box<bool>),
-    // AKH(Box<bool>),
-    // AKI(Box<bool>),
-    // AKJ(Box<bool>),
-    // AKK(Box<bool>),
-    // AKL(Box<bool>),
-    // AKM(Box<bool>),
-    // AKN(Box<bool>),
-    // AKO(Box<bool>),
-    // AKP(Box<bool>),
-    // AKQ(Box<bool>),
-    // AKR(Box<bool>),
-    // AKS(Box<bool>),
-    // AKT(Box<bool>),
-    // AKU(Box<bool>),
-    // AKV(Box<bool>),
-    // AKW(Box<bool>),
-    // AKX(Box<bool>),
-    // AKY(Box<bool>),
-    // AKZ(Box<bool>),
-    // ALA(Box<bool>),
-    // ALB(Box<bool>),
-    // ALC(Box<bool>),
-    // ALD(Box<bool>),
-    // ALE(Box<bool>),
-    // ALF(Box<bool>),
-    // ALG(Box<bool>),
-    // ALH(Box<bool>),
-    // ALI(Box<bool>),
-    // ALJ(Box<bool>),
-    // ALK(Box<bool>),
-    // ALL(Box<bool>),
-    // ALM(Box<bool>),
-    // ALN(Box<bool>),
-    // ALO(Box<bool>),
-    // ALP(Box<bool>),
-    // ALQ(Box<bool>),
-    // ALR(Box<bool>),
-    // ALS(Box<bool>),
-    // ALT(Box<bool>),
-    // ALU(Box<bool>),
-    // ALV(Box<bool>),
-    // ALW(Box<bool>),
-    // ALX(Box<bool>),
-    // ALY(Box<bool>),
-    // ALZ(Box<bool>),
-
     // Literals
     Literal(Box<Literal>),
     Boolean(BooleanLiteral),
@@ -3046,15 +2017,6 @@ pub struct Join {
     pub directed: bool,
 }
 
-/// Enumerate all supported SQL join types.
-///
-/// Covers the standard join types (INNER, LEFT, RIGHT, FULL, CROSS, NATURAL)
-/// as well as dialect-specific variants: SEMI/ANTI joins, LATERAL joins,
-/// CROSS/OUTER APPLY (TSQL), ASOF joins (DuckDB/Snowflake), ARRAY joins
-/// (ClickHouse), STRAIGHT_JOIN (MySQL), and implicit comma-joins.
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
 pub enum JoinKind {
     Inner,
     Left,
@@ -3211,28 +2173,24 @@ impl Ordered {
 
 /// DISTRIBUTE BY clause (Hive/Spark)
 /// Controls how rows are distributed across reducers
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DistributeBy {
     pub expressions: Vec<Expression>,
 }
 
 /// CLUSTER BY clause (Hive/Spark)
 /// Combines DISTRIBUTE BY and SORT BY on the same columns
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClusterBy {
     pub expressions: Vec<Ordered>,
 }
 
 /// SORT BY clause (Hive/Spark)
 /// Sorts data within each reducer (local sort, not global)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SortBy {
     pub expressions: Vec<Ordered>,
 }
 
 /// LATERAL VIEW clause (Hive/Spark)
 /// Used for unnesting arrays/maps with EXPLODE, POSEXPLODE, etc.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LateralView {
     /// The table-generating function (EXPLODE, POSEXPLODE, etc.)
     pub this: Expression,
@@ -3245,13 +2203,11 @@ pub struct LateralView {
 }
 
 /// Query hint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Hint {
     pub expressions: Vec<HintExpression>,
 }
 
 /// Individual hint expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum HintExpression {
     /// Function-style hint: USE_HASH(table)
     Function { name: String, args: Vec<Expression> },
@@ -3261,10 +2217,6 @@ pub enum HintExpression {
     Raw(String),
 }
 
-/// Pseudocolumn type
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
 pub enum PseudocolumnType {
     Rownum,      // Oracle ROWNUM
     Rowid,       // Oracle ROWID
@@ -3301,7 +2253,6 @@ impl PseudocolumnType {
 
 /// Pseudocolumn expression (Oracle ROWNUM, ROWID, LEVEL, etc.)
 /// These are special identifiers that should not be quoted
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pseudocolumn {
     pub kind: PseudocolumnType,
 }
@@ -3327,7 +2278,6 @@ impl Pseudocolumn {
 }
 
 /// Oracle CONNECT BY clause for hierarchical queries
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Connect {
     /// START WITH condition (optional, can come before or after CONNECT BY)
     pub start: Option<Expression>,
@@ -3338,19 +2288,16 @@ pub struct Connect {
 }
 
 /// Oracle PRIOR expression - references parent row's value in CONNECT BY
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Prior {
     pub this: Expression,
 }
 
 /// Oracle CONNECT_BY_ROOT function - returns root row's column value
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConnectByRoot {
     pub this: Expression,
 }
 
 /// MATCH_RECOGNIZE clause for row pattern matching (Oracle/Snowflake/Presto/Trino)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MatchRecognize {
     /// Source table/expression
     pub this: Option<Box<Expression>>,
@@ -3376,7 +2323,6 @@ pub struct MatchRecognize {
 }
 
 /// MEASURES expression with optional RUNNING/FINAL semantics
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MatchRecognizeMeasure {
     /// The measure expression
     pub this: Expression,
@@ -3384,17 +2330,12 @@ pub struct MatchRecognizeMeasure {
     pub window_frame: Option<MatchRecognizeSemantics>,
 }
 
-/// Semantics for MEASURES in MATCH_RECOGNIZE
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
 pub enum MatchRecognizeSemantics {
     Running,
     Final,
 }
 
 /// Row output semantics for MATCH_RECOGNIZE
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MatchRecognizeRows {
     OneRowPerMatch,
     AllRowsPerMatch,
@@ -3404,7 +2345,6 @@ pub enum MatchRecognizeRows {
 }
 
 /// AFTER MATCH SKIP behavior
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum MatchRecognizeAfter {
     PastLastRow,
     ToNextRow,
@@ -3413,7 +2353,6 @@ pub enum MatchRecognizeAfter {
 }
 
 /// Represent a LIMIT clause that restricts the number of returned rows.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Limit {
     /// The limit count expression.
     pub this: Expression,
@@ -3427,7 +2366,6 @@ pub struct Limit {
 }
 
 /// OFFSET clause
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Offset {
     pub this: Expression,
     /// Whether ROW/ROWS keyword was used (SQL standard syntax)
@@ -3436,7 +2374,6 @@ pub struct Offset {
 }
 
 /// TOP clause (SQL Server)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Top {
     pub this: Expression,
     pub percent: bool,
@@ -3447,7 +2384,6 @@ pub struct Top {
 }
 
 /// FETCH FIRST/NEXT clause (SQL standard)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Fetch {
     /// FIRST or NEXT
     pub direction: String,
@@ -3466,14 +2402,12 @@ pub struct Fetch {
 /// Supported by Snowflake, BigQuery, DuckDB, and Databricks. The predicate
 /// typically references a window function (e.g.
 /// `QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY ts DESC) = 1`).
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Qualify {
     /// The filter predicate over window function results.
     pub this: Expression,
 }
 
 /// SAMPLE / TABLESAMPLE clause
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Sample {
     pub method: SampleMethod,
     pub size: Expression,
@@ -3513,9 +2447,6 @@ pub struct Sample {
 }
 
 /// Sample method
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
 pub enum SampleMethod {
     Bernoulli,
     System,
@@ -3529,7 +2460,6 @@ pub enum SampleMethod {
 }
 
 /// Named window definition (WINDOW w AS (...))
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NamedWindow {
     pub name: Identifier,
     pub spec: Over,
@@ -3540,7 +2470,6 @@ pub struct NamedWindow {
 /// When `recursive` is true, the clause is `WITH RECURSIVE`, enabling CTEs
 /// that reference themselves. Each CTE is defined in the `ctes` vector and
 /// can be referenced by name in subsequent CTEs and in the main query body.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct With {
     /// The list of CTE definitions, in order.
     pub ctes: Vec<Cte>,
@@ -3560,7 +2489,6 @@ pub struct With {
 /// The `materialized` field maps to PostgreSQL's `MATERIALIZED` /
 /// `NOT MATERIALIZED` hints. ClickHouse supports an inverted syntax where
 /// the expression comes before the alias (`alias_first`).
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Cte {
     /// The CTE name.
     pub alias: Identifier,
@@ -3582,7 +2510,6 @@ pub struct Cte {
 }
 
 /// Window specification
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WindowSpec {
     pub partition_by: Vec<Expression>,
     pub order_by: Vec<Ordered>,
@@ -3590,7 +2517,6 @@ pub struct WindowSpec {
 }
 
 /// OVER clause
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Over {
     /// Named window reference (e.g., OVER w or OVER (w ORDER BY x))
     pub window_name: Option<Identifier>,
@@ -3601,7 +2527,6 @@ pub struct Over {
 }
 
 /// Window frame
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WindowFrame {
     pub kind: WindowFrameKind,
     pub start: WindowFrameBound,
@@ -3618,9 +2543,6 @@ pub struct WindowFrame {
     pub end_side_text: Option<String>,
 }
 
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
 pub enum WindowFrameKind {
     Rows,
     Range,
@@ -3628,9 +2550,6 @@ pub enum WindowFrameKind {
 }
 
 /// EXCLUDE clause for window frames
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
 pub enum WindowFrameExclude {
     CurrentRow,
     Group,
@@ -3638,7 +2557,6 @@ pub enum WindowFrameExclude {
     NoOthers,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum WindowFrameBound {
     CurrentRow,
     UnboundedPreceding,
@@ -3654,7 +2572,6 @@ pub enum WindowFrameBound {
 }
 
 /// Struct field with optional OPTIONS clause (BigQuery) and COMMENT (Spark/Databricks)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StructField {
     pub name: String,
     pub data_type: DataType,
@@ -3707,8 +2624,6 @@ impl StructField {
 /// Keeping these types structured allows the Oracle parser to retain details such as a
 /// negative `NUMBER` scale, `BYTE`/`CHAR` length semantics, interval precisions, and
 /// `TIMESTAMP WITH LOCAL TIME ZONE` until the target dialect is known.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-// #[serde(tag = "oracle_data_type", rename_all = "snake_case")]
 pub enum OracleDataType {
     Number {
         precision: Option<u32>,
@@ -3749,10 +2664,6 @@ pub enum OracleDataType {
     RowId,
 }
 
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
-// #[serde(rename_all = "snake_case")]
 pub enum OracleCharacterKind {
     Char,
     VarChar,
@@ -3760,19 +2671,11 @@ pub enum OracleCharacterKind {
     NVarChar,
 }
 
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
-// #[serde(rename_all = "snake_case")]
 pub enum OracleCharacterLengthSemantics {
     Byte,
     Char,
 }
 
-#[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
-)]
-// #[serde(rename_all = "snake_case")]
 pub enum OracleTimestampTimeZone {
     None,
     WithTimeZone,
@@ -3790,8 +2693,6 @@ pub enum OracleTimestampTimeZone {
 ///
 /// Types that do not match any known variant fall through to `Custom { name }`,
 /// preserving the original type name for round-trip fidelity.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-// #[serde(tag = "data_type", rename_all = "snake_case")]
 pub enum DataType {
     // Numeric
     Boolean,
@@ -3985,7 +2886,6 @@ pub enum DataType {
 }
 
 /// Array expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Array {
     pub expressions: Vec<Expression>,
 }
