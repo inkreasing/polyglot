@@ -4,9 +4,6 @@ members = [
     "crates/polyglot-sql",
     "crates/polyglot-sql-ast-derive",
     "crates/polyglot-sql-function-catalogs",
-    "crates/polyglot-sql-wasm",
-    "crates/polyglot-sql-ffi",
-    "crates/polyglot-sql-python",
 ]
 exclude = [
     "examples/rust",

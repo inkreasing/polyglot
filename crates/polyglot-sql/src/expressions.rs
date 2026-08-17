@@ -1,40 +1,6 @@
-//! SQL Expression AST (Abstract Syntax Tree).
-//!
-//! This module defines all the AST node types used to represent parsed SQL
-//! statements and expressions. The design follows Python sqlglot's expression
-//! hierarchy, ported to a Rust enum-based AST.
-//!
-//! # Architecture
-//!
-//! The central type is [`Expression`], a large tagged enum with one variant per
-//! SQL construct. Inner structs carry the fields for each variant. Most
-//! heap-allocated variants are wrapped in `Box` to keep the enum size small.
-//!
-//! # Variant Groups
-//!
-//! | Group | Examples | Purpose |
-//! |---|---|---|
-//! | **Queries** | `Select`, `Union`, `Intersect`, `Except`, `Subquery` | Top-level query structures |
-//! | **DML** | `Insert`, `Update`, `Delete`, `Merge`, `Copy` | Data manipulation |
-//! | **DDL** | `CreateTable`, `AlterTable`, `DropView`, `CreateIndex` | Schema definition |
-//! | **Clauses** | `From`, `Join`, `Where`, `GroupBy`, `OrderBy`, `With` | Query clauses |
-//! | **Operators** | `And`, `Or`, `Add`, `Eq`, `Like`, `Not` | Binary and unary operations |
-//! | **Functions** | `Function`, `AggregateFunction`, `WindowFunction`, `Count`, `Sum` | Scalar, aggregate, and window functions |
-//! | **Literals** | `Literal`, `Boolean`, `Null`, `Interval` | Constant values |
-//! | **Types** | `DataType`, `Cast`, `TryCast`, `SafeCast` | Data types and casts |
-//! | **Identifiers** | `Identifier`, `Column`, `Table`, `Star` | Name references |
-//!
-//! # SQL Generation
-//!
-//! Every `Expression` can be rendered back to SQL via [`Expression::sql()`]
-//! (generic dialect) or [`Expression::sql_for()`] (specific dialect). The
-//! actual generation logic lives in the `generator` module.
-
 use crate::tokens::Span;
 use serde::{Deserialize, Serialize};
 use std::fmt;
-#[cfg(feature = "bindings")]
-use ts_rs::TS;
 
 /// Helper function for serde default value
 fn default_true() -> bool {
@@ -45,38 +11,8 @@ fn is_true(v: &bool) -> bool {
     *v
 }
 
-/// Represent any SQL expression or statement as a single, recursive AST node.
-///
-/// `Expression` is the root type of the polyglot AST. Every parsed SQL
-/// construct -- from a simple integer literal to a multi-CTE query with
-/// window functions -- is represented as a variant of this enum.
-///
-/// Variants are organized into logical groups (see the module-level docs).
-/// Most non-trivial variants box their payload so that `size_of::<Expression>()`
-/// stays small (currently two words: tag + pointer).
-///
-/// # Constructing Expressions
-///
-/// Use the convenience constructors on `impl Expression` for common cases:
-///
-/// ```rust,ignore
-/// use polyglot_sql::expressions::Expression;
-///
-/// let col  = Expression::column("id");
-/// let lit  = Expression::number(42);
-/// let star = Expression::star();
-/// ```
-///
-/// # Generating SQL
-///
-/// ```rust,ignore
-/// let expr = Expression::column("name");
-/// assert_eq!(expr.sql(), "name");
-/// ```
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub enum Expression {
     // Literals
     Literal(Box<Literal>),
@@ -1134,117 +1070,7 @@ impl Expression {
     /// `SELECT scooby dooby doo` which the parser splits into `SELECT scooby AS dooby`
     /// plus the bare identifier `doo`.
     pub fn is_statement(&self) -> bool {
-        match self {
-            // Queries
-            Expression::Select(_)
-            | Expression::Union(_)
-            | Expression::Intersect(_)
-            | Expression::Except(_)
-            | Expression::Subquery(_)
-            | Expression::Values(_)
-            | Expression::PipeOperator(_)
-
-            // DML
-            | Expression::Insert(_)
-            | Expression::Update(_)
-            | Expression::Delete(_)
-            | Expression::Copy(_)
-            | Expression::Put(_)
-            | Expression::Merge(_)
-            | Expression::TryCatch(_)
-
-            // DDL
-            | Expression::CreateTable(_)
-            | Expression::DropTable(_)
-            | Expression::Undrop(_)
-            | Expression::AlterTable(_)
-            | Expression::SplitTable(_)
-            | Expression::FlashbackTable(_)
-            | Expression::CreateIndex(_)
-            | Expression::DropIndex(_)
-            | Expression::CreateView(_)
-            | Expression::DropView(_)
-            | Expression::AlterView(_)
-            | Expression::AlterIndex(_)
-            | Expression::Truncate(_)
-            | Expression::TruncateTable(_)
-            | Expression::CreateSchema(_)
-            | Expression::DropSchema(_)
-            | Expression::DropNamespace(_)
-            | Expression::CreateDatabase(_)
-            | Expression::DropDatabase(_)
-            | Expression::CreateFunction(_)
-            | Expression::DropFunction(_)
-            | Expression::CreateProcedure(_)
-            | Expression::DropProcedure(_)
-            | Expression::CreateSequence(_)
-            | Expression::CreateSynonym(_)
-            | Expression::DropSequence(_)
-            | Expression::AlterSequence(_)
-            | Expression::CreateTrigger(_)
-            | Expression::DropTrigger(_)
-            | Expression::CreateType(_)
-            | Expression::DropType(_)
-            | Expression::Comment(_)
-
-            // Session/Transaction/Control
-            | Expression::Use(_)
-            | Expression::Set(_)
-            | Expression::SetStatement(_)
-            | Expression::Transaction(_)
-            | Expression::Commit(_)
-            | Expression::Rollback(_)
-            | Expression::Grant(_)
-            | Expression::Revoke(_)
-            | Expression::Cache(_)
-            | Expression::Uncache(_)
-            | Expression::LoadData(_)
-            | Expression::Pragma(_)
-            | Expression::Describe(_)
-            | Expression::Show(_)
-            | Expression::Kill(_)
-            | Expression::Prepare(_)
-            | Expression::Execute(_)
-            | Expression::Declare(_)
-            | Expression::Refresh(_)
-            | Expression::AlterSession(_)
-            | Expression::LockingStatement(_)
-
-            // Analyze
-            | Expression::Analyze(_)
-            | Expression::AnalyzeStatistics(_)
-            | Expression::AnalyzeHistogram(_)
-            | Expression::AnalyzeSample(_)
-            | Expression::AnalyzeListChainedRows(_)
-            | Expression::AnalyzeDelete(_)
-
-            // Attach/Detach/Install/Summarize
-            | Expression::Attach(_)
-            | Expression::Detach(_)
-            | Expression::Install(_)
-            | Expression::Summarize(_)
-
-            // Pivot at statement level
-            | Expression::Pivot(_)
-            | Expression::Unpivot(_)
-
-            // Command (raw/unparsed statements)
-            | Expression::Command(_)
-            | Expression::Raw(_)
-            | Expression::CreateTask(_)
-
-            // Return statement
-            | Expression::ReturnStmt(_) => true,
-
-            // Annotated wraps another expression with comments — check inner
-            Expression::Annotated(a) => a.this.is_statement(),
-
-            // Alias at top level can wrap a statement (e.g., parenthesized subquery with alias)
-            Expression::Alias(a) => a.this.is_statement(),
-
-            // Everything else (identifiers, literals, operators, functions, etc.)
-            _ => false,
-        }
+        true
     }
 
     /// Create a literal number expression from an integer.
@@ -1268,228 +1094,7 @@ impl Expression {
     /// the stored type. For literals and boolean constants, computes the type
     /// on the fly from the variant. For DDL/clause expressions, returns `None`.
     pub fn inferred_type(&self) -> Option<&DataType> {
-        match self {
-            // Structs with inferred_type field
-            Expression::And(op)
-            | Expression::Or(op)
-            | Expression::Add(op)
-            | Expression::Sub(op)
-            | Expression::Mul(op)
-            | Expression::Div(op)
-            | Expression::Mod(op)
-            | Expression::Eq(op)
-            | Expression::Neq(op)
-            | Expression::Lt(op)
-            | Expression::Lte(op)
-            | Expression::Gt(op)
-            | Expression::Gte(op)
-            | Expression::Concat(op)
-            | Expression::BitwiseAnd(op)
-            | Expression::BitwiseOr(op)
-            | Expression::BitwiseXor(op)
-            | Expression::Adjacent(op)
-            | Expression::TsMatch(op)
-            | Expression::PropertyEQ(op)
-            | Expression::ArrayContainsAll(op)
-            | Expression::ArrayContainedBy(op)
-            | Expression::ArrayOverlaps(op)
-            | Expression::JSONBContainsAllTopKeys(op)
-            | Expression::JSONBContainsAnyTopKeys(op)
-            | Expression::JSONBDeleteAtPath(op)
-            | Expression::ExtendsLeft(op)
-            | Expression::ExtendsRight(op)
-            | Expression::Is(op)
-            | Expression::MemberOf(op)
-            | Expression::Match(op)
-            | Expression::NullSafeEq(op)
-            | Expression::NullSafeNeq(op)
-            | Expression::Glob(op)
-            | Expression::BitwiseLeftShift(op)
-            | Expression::BitwiseRightShift(op) => op.inferred_type.as_ref(),
-
-            Expression::Not(op) | Expression::Neg(op) | Expression::BitwiseNot(op) => {
-                op.inferred_type.as_ref()
-            }
-
-            Expression::Like(op) | Expression::ILike(op) => op.inferred_type.as_ref(),
-
-            Expression::Cast(c) | Expression::TryCast(c) | Expression::SafeCast(c) => {
-                c.inferred_type.as_ref()
-            }
-
-            Expression::Column(c) => c.inferred_type.as_ref(),
-            Expression::Function(f) => f.inferred_type.as_ref(),
-            Expression::AggregateFunction(f) => f.inferred_type.as_ref(),
-            Expression::WindowFunction(f) => f.inferred_type.as_ref(),
-            Expression::Case(c) => c.inferred_type.as_ref(),
-            Expression::Subquery(s) => s.inferred_type.as_ref(),
-            Expression::Alias(a) => a.inferred_type.as_ref(),
-            Expression::Unnest(u) => u.inferred_type.as_ref(),
-            Expression::IfFunc(f) => f.inferred_type.as_ref(),
-            Expression::Nvl2(f) => f.inferred_type.as_ref(),
-            Expression::Count(f) => f.inferred_type.as_ref(),
-            Expression::GroupConcat(f) => f.inferred_type.as_ref(),
-            Expression::StringAgg(f) => f.inferred_type.as_ref(),
-            Expression::ListAgg(f) => f.inferred_type.as_ref(),
-            Expression::SumIf(f) => f.inferred_type.as_ref(),
-
-            // UnaryFunc variants
-            Expression::Upper(f)
-            | Expression::Lower(f)
-            | Expression::Length(f)
-            | Expression::LTrim(f)
-            | Expression::RTrim(f)
-            | Expression::Reverse(f)
-            | Expression::Abs(f)
-            | Expression::Sqrt(f)
-            | Expression::Cbrt(f)
-            | Expression::Ln(f)
-            | Expression::Exp(f)
-            | Expression::Sign(f)
-            | Expression::Date(f)
-            | Expression::Time(f)
-            | Expression::Initcap(f)
-            | Expression::Ascii(f)
-            | Expression::Chr(f)
-            | Expression::Soundex(f)
-            | Expression::ByteLength(f)
-            | Expression::Hex(f)
-            | Expression::LowerHex(f)
-            | Expression::Unicode(f)
-            | Expression::Typeof(f)
-            | Expression::Explode(f)
-            | Expression::ExplodeOuter(f)
-            | Expression::MapFromEntries(f)
-            | Expression::MapKeys(f)
-            | Expression::MapValues(f)
-            | Expression::ArrayLength(f)
-            | Expression::ArraySize(f)
-            | Expression::Cardinality(f)
-            | Expression::ArrayReverse(f)
-            | Expression::ArrayDistinct(f)
-            | Expression::ArrayFlatten(f)
-            | Expression::ArrayCompact(f)
-            | Expression::ToArray(f)
-            | Expression::JsonArrayLength(f)
-            | Expression::JsonKeys(f)
-            | Expression::JsonType(f)
-            | Expression::ParseJson(f)
-            | Expression::ToJson(f)
-            | Expression::Radians(f)
-            | Expression::Degrees(f)
-            | Expression::Sin(f)
-            | Expression::Cos(f)
-            | Expression::Tan(f)
-            | Expression::Asin(f)
-            | Expression::Acos(f)
-            | Expression::Atan(f)
-            | Expression::IsNan(f)
-            | Expression::IsInf(f)
-            | Expression::Year(f)
-            | Expression::Month(f)
-            | Expression::Day(f)
-            | Expression::Hour(f)
-            | Expression::Minute(f)
-            | Expression::Second(f)
-            | Expression::DayOfWeek(f)
-            | Expression::DayOfWeekIso(f)
-            | Expression::DayOfMonth(f)
-            | Expression::DayOfYear(f)
-            | Expression::WeekOfYear(f)
-            | Expression::Quarter(f)
-            | Expression::Epoch(f)
-            | Expression::EpochMs(f)
-            | Expression::BitwiseCount(f)
-            | Expression::DateFromUnixDate(f)
-            | Expression::UnixDate(f)
-            | Expression::UnixSeconds(f)
-            | Expression::UnixMillis(f)
-            | Expression::UnixMicros(f)
-            | Expression::TimeStrToDate(f)
-            | Expression::DateToDi(f)
-            | Expression::DiToDate(f)
-            | Expression::TsOrDiToDi(f)
-            | Expression::TsOrDsToDatetime(f)
-            | Expression::TsOrDsToTimestamp(f)
-            | Expression::YearOfWeek(f)
-            | Expression::YearOfWeekIso(f)
-            | Expression::SHA(f)
-            | Expression::SHA1Digest(f)
-            | Expression::TimeToUnix(f)
-            | Expression::TimeStrToUnix(f) => f.inferred_type.as_ref(),
-
-            // BinaryFunc variants
-            Expression::Power(f)
-            | Expression::NullIf(f)
-            | Expression::IfNull(f)
-            | Expression::Nvl(f)
-            | Expression::Contains(f)
-            | Expression::StartsWith(f)
-            | Expression::EndsWith(f)
-            | Expression::Levenshtein(f)
-            | Expression::ModFunc(f)
-            | Expression::IntDiv(f)
-            | Expression::Atan2(f)
-            | Expression::AddMonths(f)
-            | Expression::MonthsBetween(f)
-            | Expression::NextDay(f)
-            | Expression::UnixToTimeStr(f)
-            | Expression::ArrayContains(f)
-            | Expression::ArrayPosition(f)
-            | Expression::ArrayAppend(f)
-            | Expression::ArrayPrepend(f)
-            | Expression::ArrayUnion(f)
-            | Expression::ArrayExcept(f)
-            | Expression::ArrayRemove(f)
-            | Expression::StarMap(f)
-            | Expression::MapFromArrays(f)
-            | Expression::MapContainsKey(f)
-            | Expression::ElementAt(f)
-            | Expression::JsonMergePatch(f) => f.inferred_type.as_ref(),
-
-            // VarArgFunc variants
-            Expression::Coalesce(f)
-            | Expression::Greatest(f)
-            | Expression::Least(f)
-            | Expression::ArrayConcat(f)
-            | Expression::ArrayIntersect(f)
-            | Expression::ArrayZip(f)
-            | Expression::MapConcat(f)
-            | Expression::JsonArray(f) => f.inferred_type.as_ref(),
-
-            // AggFunc variants
-            Expression::Sum(f)
-            | Expression::Avg(f)
-            | Expression::Min(f)
-            | Expression::Max(f)
-            | Expression::ArrayAgg(f)
-            | Expression::CountIf(f)
-            | Expression::Stddev(f)
-            | Expression::StddevPop(f)
-            | Expression::StddevSamp(f)
-            | Expression::Variance(f)
-            | Expression::VarPop(f)
-            | Expression::VarSamp(f)
-            | Expression::Median(f)
-            | Expression::Mode(f)
-            | Expression::First(f)
-            | Expression::Last(f)
-            | Expression::AnyValue(f)
-            | Expression::ApproxDistinct(f)
-            | Expression::ApproxCountDistinct(f)
-            | Expression::LogicalAnd(f)
-            | Expression::LogicalOr(f)
-            | Expression::Skewness(f)
-            | Expression::ArrayConcatAgg(f)
-            | Expression::ArrayUniqueAgg(f)
-            | Expression::BoolXorAgg(f)
-            | Expression::BitwiseAndAgg(f)
-            | Expression::BitwiseOrAgg(f)
-            | Expression::BitwiseXorAgg(f) => f.inferred_type.as_ref(),
-
-            // Everything else: no inferred_type field
-            _ => None,
-        }
+        None
     }
 
     /// Set the inferred type annotation on this expression.
@@ -1497,227 +1102,6 @@ impl Expression {
     /// Only has an effect on value-producing expressions with an `inferred_type`
     /// field. For other expression types, this is a no-op.
     pub fn set_inferred_type(&mut self, dt: DataType) {
-        match self {
-            Expression::And(op)
-            | Expression::Or(op)
-            | Expression::Add(op)
-            | Expression::Sub(op)
-            | Expression::Mul(op)
-            | Expression::Div(op)
-            | Expression::Mod(op)
-            | Expression::Eq(op)
-            | Expression::Neq(op)
-            | Expression::Lt(op)
-            | Expression::Lte(op)
-            | Expression::Gt(op)
-            | Expression::Gte(op)
-            | Expression::Concat(op)
-            | Expression::BitwiseAnd(op)
-            | Expression::BitwiseOr(op)
-            | Expression::BitwiseXor(op)
-            | Expression::Adjacent(op)
-            | Expression::TsMatch(op)
-            | Expression::PropertyEQ(op)
-            | Expression::ArrayContainsAll(op)
-            | Expression::ArrayContainedBy(op)
-            | Expression::ArrayOverlaps(op)
-            | Expression::JSONBContainsAllTopKeys(op)
-            | Expression::JSONBContainsAnyTopKeys(op)
-            | Expression::JSONBDeleteAtPath(op)
-            | Expression::ExtendsLeft(op)
-            | Expression::ExtendsRight(op)
-            | Expression::Is(op)
-            | Expression::MemberOf(op)
-            | Expression::Match(op)
-            | Expression::NullSafeEq(op)
-            | Expression::NullSafeNeq(op)
-            | Expression::Glob(op)
-            | Expression::BitwiseLeftShift(op)
-            | Expression::BitwiseRightShift(op) => op.inferred_type = Some(dt),
-
-            Expression::Not(op) | Expression::Neg(op) | Expression::BitwiseNot(op) => {
-                op.inferred_type = Some(dt)
-            }
-
-            Expression::Like(op) | Expression::ILike(op) => op.inferred_type = Some(dt),
-
-            Expression::Cast(c) | Expression::TryCast(c) | Expression::SafeCast(c) => {
-                c.inferred_type = Some(dt)
-            }
-
-            Expression::Column(c) => c.inferred_type = Some(dt),
-            Expression::Function(f) => f.inferred_type = Some(dt),
-            Expression::AggregateFunction(f) => f.inferred_type = Some(dt),
-            Expression::WindowFunction(f) => f.inferred_type = Some(dt),
-            Expression::Case(c) => c.inferred_type = Some(dt),
-            Expression::Subquery(s) => s.inferred_type = Some(dt),
-            Expression::Alias(a) => a.inferred_type = Some(dt),
-            Expression::Unnest(u) => u.inferred_type = Some(dt),
-            Expression::IfFunc(f) => f.inferred_type = Some(dt),
-            Expression::Nvl2(f) => f.inferred_type = Some(dt),
-            Expression::Count(f) => f.inferred_type = Some(dt),
-            Expression::GroupConcat(f) => f.inferred_type = Some(dt),
-            Expression::StringAgg(f) => f.inferred_type = Some(dt),
-            Expression::ListAgg(f) => f.inferred_type = Some(dt),
-            Expression::SumIf(f) => f.inferred_type = Some(dt),
-
-            // UnaryFunc variants
-            Expression::Upper(f)
-            | Expression::Lower(f)
-            | Expression::Length(f)
-            | Expression::LTrim(f)
-            | Expression::RTrim(f)
-            | Expression::Reverse(f)
-            | Expression::Abs(f)
-            | Expression::Sqrt(f)
-            | Expression::Cbrt(f)
-            | Expression::Ln(f)
-            | Expression::Exp(f)
-            | Expression::Sign(f)
-            | Expression::Date(f)
-            | Expression::Time(f)
-            | Expression::Initcap(f)
-            | Expression::Ascii(f)
-            | Expression::Chr(f)
-            | Expression::Soundex(f)
-            | Expression::ByteLength(f)
-            | Expression::Hex(f)
-            | Expression::LowerHex(f)
-            | Expression::Unicode(f)
-            | Expression::Typeof(f)
-            | Expression::Explode(f)
-            | Expression::ExplodeOuter(f)
-            | Expression::MapFromEntries(f)
-            | Expression::MapKeys(f)
-            | Expression::MapValues(f)
-            | Expression::ArrayLength(f)
-            | Expression::ArraySize(f)
-            | Expression::Cardinality(f)
-            | Expression::ArrayReverse(f)
-            | Expression::ArrayDistinct(f)
-            | Expression::ArrayFlatten(f)
-            | Expression::ArrayCompact(f)
-            | Expression::ToArray(f)
-            | Expression::JsonArrayLength(f)
-            | Expression::JsonKeys(f)
-            | Expression::JsonType(f)
-            | Expression::ParseJson(f)
-            | Expression::ToJson(f)
-            | Expression::Radians(f)
-            | Expression::Degrees(f)
-            | Expression::Sin(f)
-            | Expression::Cos(f)
-            | Expression::Tan(f)
-            | Expression::Asin(f)
-            | Expression::Acos(f)
-            | Expression::Atan(f)
-            | Expression::IsNan(f)
-            | Expression::IsInf(f)
-            | Expression::Year(f)
-            | Expression::Month(f)
-            | Expression::Day(f)
-            | Expression::Hour(f)
-            | Expression::Minute(f)
-            | Expression::Second(f)
-            | Expression::DayOfWeek(f)
-            | Expression::DayOfWeekIso(f)
-            | Expression::DayOfMonth(f)
-            | Expression::DayOfYear(f)
-            | Expression::WeekOfYear(f)
-            | Expression::Quarter(f)
-            | Expression::Epoch(f)
-            | Expression::EpochMs(f)
-            | Expression::BitwiseCount(f)
-            | Expression::DateFromUnixDate(f)
-            | Expression::UnixDate(f)
-            | Expression::UnixSeconds(f)
-            | Expression::UnixMillis(f)
-            | Expression::UnixMicros(f)
-            | Expression::TimeStrToDate(f)
-            | Expression::DateToDi(f)
-            | Expression::DiToDate(f)
-            | Expression::TsOrDiToDi(f)
-            | Expression::TsOrDsToDatetime(f)
-            | Expression::TsOrDsToTimestamp(f)
-            | Expression::YearOfWeek(f)
-            | Expression::YearOfWeekIso(f)
-            | Expression::SHA(f)
-            | Expression::SHA1Digest(f)
-            | Expression::TimeToUnix(f)
-            | Expression::TimeStrToUnix(f) => f.inferred_type = Some(dt),
-
-            // BinaryFunc variants
-            Expression::Power(f)
-            | Expression::NullIf(f)
-            | Expression::IfNull(f)
-            | Expression::Nvl(f)
-            | Expression::Contains(f)
-            | Expression::StartsWith(f)
-            | Expression::EndsWith(f)
-            | Expression::Levenshtein(f)
-            | Expression::ModFunc(f)
-            | Expression::IntDiv(f)
-            | Expression::Atan2(f)
-            | Expression::AddMonths(f)
-            | Expression::MonthsBetween(f)
-            | Expression::NextDay(f)
-            | Expression::UnixToTimeStr(f)
-            | Expression::ArrayContains(f)
-            | Expression::ArrayPosition(f)
-            | Expression::ArrayAppend(f)
-            | Expression::ArrayPrepend(f)
-            | Expression::ArrayUnion(f)
-            | Expression::ArrayExcept(f)
-            | Expression::ArrayRemove(f)
-            | Expression::StarMap(f)
-            | Expression::MapFromArrays(f)
-            | Expression::MapContainsKey(f)
-            | Expression::ElementAt(f)
-            | Expression::JsonMergePatch(f) => f.inferred_type = Some(dt),
-
-            // VarArgFunc variants
-            Expression::Coalesce(f)
-            | Expression::Greatest(f)
-            | Expression::Least(f)
-            | Expression::ArrayConcat(f)
-            | Expression::ArrayIntersect(f)
-            | Expression::ArrayZip(f)
-            | Expression::MapConcat(f)
-            | Expression::JsonArray(f) => f.inferred_type = Some(dt),
-
-            // AggFunc variants
-            Expression::Sum(f)
-            | Expression::Avg(f)
-            | Expression::Min(f)
-            | Expression::Max(f)
-            | Expression::ArrayAgg(f)
-            | Expression::CountIf(f)
-            | Expression::Stddev(f)
-            | Expression::StddevPop(f)
-            | Expression::StddevSamp(f)
-            | Expression::Variance(f)
-            | Expression::VarPop(f)
-            | Expression::VarSamp(f)
-            | Expression::Median(f)
-            | Expression::Mode(f)
-            | Expression::First(f)
-            | Expression::Last(f)
-            | Expression::AnyValue(f)
-            | Expression::ApproxDistinct(f)
-            | Expression::ApproxCountDistinct(f)
-            | Expression::LogicalAnd(f)
-            | Expression::LogicalOr(f)
-            | Expression::Skewness(f)
-            | Expression::ArrayConcatAgg(f)
-            | Expression::ArrayUniqueAgg(f)
-            | Expression::BoolXorAgg(f)
-            | Expression::BitwiseAndAgg(f)
-            | Expression::BitwiseOrAgg(f)
-            | Expression::BitwiseXorAgg(f) => f.inferred_type = Some(dt),
-
-            // Expressions without inferred_type field - no-op
-            _ => {}
-        }
     }
 
     /// Create an unqualified column reference (e.g. `name`).
@@ -1801,1391 +1185,9 @@ impl Expression {
             _ => None,
         }
     }
-
-    /// Generate a SQL string for this expression using the generic (dialect-agnostic) generator.
-    ///
-    /// Returns an empty string if generation fails. For dialect-specific output,
-    /// use [`sql_for()`](Self::sql_for) instead.
-    #[cfg(feature = "generate")]
-    pub fn sql(&self) -> String {
-        crate::generator::Generator::sql(self).unwrap_or_default()
-    }
-
-    /// Generate a SQL string for this expression targeting a specific dialect.
-    ///
-    /// Dialect-specific rules (identifier quoting, function names, type mappings,
-    /// syntax variations) are applied automatically.  Returns an empty string if
-    /// generation fails.
-    #[cfg(feature = "generate")]
-    pub fn sql_for(&self, dialect: crate::dialects::DialectType) -> String {
-        crate::generate(self, dialect).unwrap_or_default()
-    }
 }
 
-// === Python API accessor methods ===
-
-impl Expression {
-    /// Returns the serde-compatible snake_case variant name without serialization.
-    /// This is much faster than serializing to JSON and extracting the key.
-    pub fn variant_name(&self) -> &'static str {
-        match self {
-            Expression::Literal(_) => "literal",
-            Expression::Boolean(_) => "boolean",
-            Expression::Null(_) => "null",
-            Expression::Identifier(_) => "identifier",
-            Expression::Column(_) => "column",
-            Expression::Table(_) => "table",
-            Expression::Star(_) => "star",
-            Expression::BracedWildcard(_) => "braced_wildcard",
-            Expression::Select(_) => "select",
-            Expression::Union(_) => "union",
-            Expression::Intersect(_) => "intersect",
-            Expression::Except(_) => "except",
-            Expression::Subquery(_) => "subquery",
-            Expression::PipeOperator(_) => "pipe_operator",
-            Expression::Pivot(_) => "pivot",
-            Expression::PivotAlias(_) => "pivot_alias",
-            Expression::Unpivot(_) => "unpivot",
-            Expression::Values(_) => "values",
-            Expression::PreWhere(_) => "pre_where",
-            Expression::Stream(_) => "stream",
-            Expression::UsingData(_) => "using_data",
-            Expression::XmlNamespace(_) => "xml_namespace",
-            Expression::Insert(_) => "insert",
-            Expression::Update(_) => "update",
-            Expression::Delete(_) => "delete",
-            Expression::Copy(_) => "copy",
-            Expression::Put(_) => "put",
-            Expression::StageReference(_) => "stage_reference",
-            Expression::Alias(_) => "alias",
-            Expression::Cast(_) => "cast",
-            Expression::Collation(_) => "collation",
-            Expression::Case(_) => "case",
-            Expression::And(_) => "and",
-            Expression::Or(_) => "or",
-            Expression::Add(_) => "add",
-            Expression::Sub(_) => "sub",
-            Expression::Mul(_) => "mul",
-            Expression::Div(_) => "div",
-            Expression::Mod(_) => "mod",
-            Expression::Eq(_) => "eq",
-            Expression::Neq(_) => "neq",
-            Expression::Lt(_) => "lt",
-            Expression::Lte(_) => "lte",
-            Expression::Gt(_) => "gt",
-            Expression::Gte(_) => "gte",
-            Expression::Like(_) => "like",
-            Expression::ILike(_) => "i_like",
-            Expression::Match(_) => "match",
-            Expression::BitwiseAnd(_) => "bitwise_and",
-            Expression::BitwiseOr(_) => "bitwise_or",
-            Expression::BitwiseXor(_) => "bitwise_xor",
-            Expression::Concat(_) => "concat",
-            Expression::Adjacent(_) => "adjacent",
-            Expression::TsMatch(_) => "ts_match",
-            Expression::PropertyEQ(_) => "property_e_q",
-            Expression::ArrayContainsAll(_) => "array_contains_all",
-            Expression::ArrayContainedBy(_) => "array_contained_by",
-            Expression::ArrayOverlaps(_) => "array_overlaps",
-            Expression::JSONBContainsAllTopKeys(_) => "j_s_o_n_b_contains_all_top_keys",
-            Expression::JSONBContainsAnyTopKeys(_) => "j_s_o_n_b_contains_any_top_keys",
-            Expression::JSONBDeleteAtPath(_) => "j_s_o_n_b_delete_at_path",
-            Expression::ExtendsLeft(_) => "extends_left",
-            Expression::ExtendsRight(_) => "extends_right",
-            Expression::Not(_) => "not",
-            Expression::Neg(_) => "neg",
-            Expression::BitwiseNot(_) => "bitwise_not",
-            Expression::In(_) => "in",
-            Expression::Between(_) => "between",
-            Expression::IsNull(_) => "is_null",
-            Expression::IsTrue(_) => "is_true",
-            Expression::IsFalse(_) => "is_false",
-            Expression::IsJson(_) => "is_json",
-            Expression::Is(_) => "is",
-            Expression::Exists(_) => "exists",
-            Expression::MemberOf(_) => "member_of",
-            Expression::Function(_) => "function",
-            Expression::AggregateFunction(_) => "aggregate_function",
-            Expression::WindowFunction(_) => "window_function",
-            Expression::From(_) => "from",
-            Expression::Join(_) => "join",
-            Expression::JoinedTable(_) => "joined_table",
-            Expression::Where(_) => "where",
-            Expression::GroupBy(_) => "group_by",
-            Expression::Having(_) => "having",
-            Expression::OrderBy(_) => "order_by",
-            Expression::Limit(_) => "limit",
-            Expression::Offset(_) => "offset",
-            Expression::Qualify(_) => "qualify",
-            Expression::With(_) => "with",
-            Expression::Cte(_) => "cte",
-            Expression::DistributeBy(_) => "distribute_by",
-            Expression::ClusterBy(_) => "cluster_by",
-            Expression::SortBy(_) => "sort_by",
-            Expression::LateralView(_) => "lateral_view",
-            Expression::Hint(_) => "hint",
-            Expression::Pseudocolumn(_) => "pseudocolumn",
-            Expression::Connect(_) => "connect",
-            Expression::Prior(_) => "prior",
-            Expression::ConnectByRoot(_) => "connect_by_root",
-            Expression::MatchRecognize(_) => "match_recognize",
-            Expression::Ordered(_) => "ordered",
-            Expression::Window(_) => "window",
-            Expression::Over(_) => "over",
-            Expression::WithinGroup(_) => "within_group",
-            Expression::DataType(_) => "data_type",
-            Expression::Array(_) => "array",
-            Expression::Struct(_) => "struct",
-            Expression::Tuple(_) => "tuple",
-            Expression::Interval(_) => "interval",
-            Expression::ConcatWs(_) => "concat_ws",
-            Expression::Substring(_) => "substring",
-            Expression::Upper(_) => "upper",
-            Expression::Lower(_) => "lower",
-            Expression::Length(_) => "length",
-            Expression::Trim(_) => "trim",
-            Expression::LTrim(_) => "l_trim",
-            Expression::RTrim(_) => "r_trim",
-            Expression::Replace(_) => "replace",
-            Expression::Reverse(_) => "reverse",
-            Expression::Left(_) => "left",
-            Expression::Right(_) => "right",
-            Expression::Repeat(_) => "repeat",
-            Expression::Lpad(_) => "lpad",
-            Expression::Rpad(_) => "rpad",
-            Expression::Split(_) => "split",
-            Expression::RegexpLike(_) => "regexp_like",
-            Expression::RegexpReplace(_) => "regexp_replace",
-            Expression::RegexpExtract(_) => "regexp_extract",
-            Expression::Overlay(_) => "overlay",
-            Expression::Abs(_) => "abs",
-            Expression::Round(_) => "round",
-            Expression::Floor(_) => "floor",
-            Expression::Ceil(_) => "ceil",
-            Expression::Power(_) => "power",
-            Expression::Sqrt(_) => "sqrt",
-            Expression::Cbrt(_) => "cbrt",
-            Expression::Ln(_) => "ln",
-            Expression::Log(_) => "log",
-            Expression::Exp(_) => "exp",
-            Expression::Sign(_) => "sign",
-            Expression::Greatest(_) => "greatest",
-            Expression::Least(_) => "least",
-            Expression::CurrentDate(_) => "current_date",
-            Expression::CurrentTime(_) => "current_time",
-            Expression::CurrentTimestamp(_) => "current_timestamp",
-            Expression::CurrentTimestampLTZ(_) => "current_timestamp_l_t_z",
-            Expression::AtTimeZone(_) => "at_time_zone",
-            Expression::DateAdd(_) => "date_add",
-            Expression::DateSub(_) => "date_sub",
-            Expression::DateDiff(_) => "date_diff",
-            Expression::DateTrunc(_) => "date_trunc",
-            Expression::Extract(_) => "extract",
-            Expression::ToDate(_) => "to_date",
-            Expression::ToTimestamp(_) => "to_timestamp",
-            Expression::Date(_) => "date",
-            Expression::Time(_) => "time",
-            Expression::DateFromUnixDate(_) => "date_from_unix_date",
-            Expression::UnixDate(_) => "unix_date",
-            Expression::UnixSeconds(_) => "unix_seconds",
-            Expression::UnixMillis(_) => "unix_millis",
-            Expression::UnixMicros(_) => "unix_micros",
-            Expression::UnixToTimeStr(_) => "unix_to_time_str",
-            Expression::TimeStrToDate(_) => "time_str_to_date",
-            Expression::DateToDi(_) => "date_to_di",
-            Expression::DiToDate(_) => "di_to_date",
-            Expression::TsOrDiToDi(_) => "ts_or_di_to_di",
-            Expression::TsOrDsToDatetime(_) => "ts_or_ds_to_datetime",
-            Expression::TsOrDsToTimestamp(_) => "ts_or_ds_to_timestamp",
-            Expression::YearOfWeek(_) => "year_of_week",
-            Expression::YearOfWeekIso(_) => "year_of_week_iso",
-            Expression::Coalesce(_) => "coalesce",
-            Expression::NullIf(_) => "null_if",
-            Expression::IfFunc(_) => "if_func",
-            Expression::IfNull(_) => "if_null",
-            Expression::Nvl(_) => "nvl",
-            Expression::Nvl2(_) => "nvl2",
-            Expression::TryCast(_) => "try_cast",
-            Expression::SafeCast(_) => "safe_cast",
-            Expression::Count(_) => "count",
-            Expression::Sum(_) => "sum",
-            Expression::Avg(_) => "avg",
-            Expression::Min(_) => "min",
-            Expression::Max(_) => "max",
-            Expression::GroupConcat(_) => "group_concat",
-            Expression::StringAgg(_) => "string_agg",
-            Expression::ListAgg(_) => "list_agg",
-            Expression::ArrayAgg(_) => "array_agg",
-            Expression::CountIf(_) => "count_if",
-            Expression::SumIf(_) => "sum_if",
-            Expression::Stddev(_) => "stddev",
-            Expression::StddevPop(_) => "stddev_pop",
-            Expression::StddevSamp(_) => "stddev_samp",
-            Expression::Variance(_) => "variance",
-            Expression::VarPop(_) => "var_pop",
-            Expression::VarSamp(_) => "var_samp",
-            Expression::Median(_) => "median",
-            Expression::Mode(_) => "mode",
-            Expression::First(_) => "first",
-            Expression::Last(_) => "last",
-            Expression::AnyValue(_) => "any_value",
-            Expression::ApproxDistinct(_) => "approx_distinct",
-            Expression::ApproxCountDistinct(_) => "approx_count_distinct",
-            Expression::ApproxPercentile(_) => "approx_percentile",
-            Expression::Percentile(_) => "percentile",
-            Expression::LogicalAnd(_) => "logical_and",
-            Expression::LogicalOr(_) => "logical_or",
-            Expression::Skewness(_) => "skewness",
-            Expression::BitwiseCount(_) => "bitwise_count",
-            Expression::ArrayConcatAgg(_) => "array_concat_agg",
-            Expression::ArrayUniqueAgg(_) => "array_unique_agg",
-            Expression::BoolXorAgg(_) => "bool_xor_agg",
-            Expression::RowNumber(_) => "row_number",
-            Expression::Rank(_) => "rank",
-            Expression::DenseRank(_) => "dense_rank",
-            Expression::NTile(_) => "n_tile",
-            Expression::Lead(_) => "lead",
-            Expression::Lag(_) => "lag",
-            Expression::FirstValue(_) => "first_value",
-            Expression::LastValue(_) => "last_value",
-            Expression::NthValue(_) => "nth_value",
-            Expression::PercentRank(_) => "percent_rank",
-            Expression::CumeDist(_) => "cume_dist",
-            Expression::PercentileCont(_) => "percentile_cont",
-            Expression::PercentileDisc(_) => "percentile_disc",
-            Expression::Contains(_) => "contains",
-            Expression::StartsWith(_) => "starts_with",
-            Expression::EndsWith(_) => "ends_with",
-            Expression::Position(_) => "position",
-            Expression::Initcap(_) => "initcap",
-            Expression::Ascii(_) => "ascii",
-            Expression::Chr(_) => "chr",
-            Expression::CharFunc(_) => "char_func",
-            Expression::Soundex(_) => "soundex",
-            Expression::Levenshtein(_) => "levenshtein",
-            Expression::ByteLength(_) => "byte_length",
-            Expression::Hex(_) => "hex",
-            Expression::LowerHex(_) => "lower_hex",
-            Expression::Unicode(_) => "unicode",
-            Expression::ModFunc(_) => "mod_func",
-            Expression::Random(_) => "random",
-            Expression::Rand(_) => "rand",
-            Expression::TruncFunc(_) => "trunc_func",
-            Expression::Pi(_) => "pi",
-            Expression::Radians(_) => "radians",
-            Expression::Degrees(_) => "degrees",
-            Expression::Sin(_) => "sin",
-            Expression::Cos(_) => "cos",
-            Expression::Tan(_) => "tan",
-            Expression::Asin(_) => "asin",
-            Expression::Acos(_) => "acos",
-            Expression::Atan(_) => "atan",
-            Expression::Atan2(_) => "atan2",
-            Expression::IsNan(_) => "is_nan",
-            Expression::IsInf(_) => "is_inf",
-            Expression::IntDiv(_) => "int_div",
-            Expression::Decode(_) => "decode",
-            Expression::DateFormat(_) => "date_format",
-            Expression::FormatDate(_) => "format_date",
-            Expression::Year(_) => "year",
-            Expression::Month(_) => "month",
-            Expression::Day(_) => "day",
-            Expression::Hour(_) => "hour",
-            Expression::Minute(_) => "minute",
-            Expression::Second(_) => "second",
-            Expression::DayOfWeek(_) => "day_of_week",
-            Expression::DayOfWeekIso(_) => "day_of_week_iso",
-            Expression::DayOfMonth(_) => "day_of_month",
-            Expression::DayOfYear(_) => "day_of_year",
-            Expression::WeekOfYear(_) => "week_of_year",
-            Expression::Quarter(_) => "quarter",
-            Expression::AddMonths(_) => "add_months",
-            Expression::MonthsBetween(_) => "months_between",
-            Expression::LastDay(_) => "last_day",
-            Expression::NextDay(_) => "next_day",
-            Expression::Epoch(_) => "epoch",
-            Expression::EpochMs(_) => "epoch_ms",
-            Expression::FromUnixtime(_) => "from_unixtime",
-            Expression::UnixTimestamp(_) => "unix_timestamp",
-            Expression::MakeDate(_) => "make_date",
-            Expression::MakeTimestamp(_) => "make_timestamp",
-            Expression::TimestampTrunc(_) => "timestamp_trunc",
-            Expression::TimeStrToUnix(_) => "time_str_to_unix",
-            Expression::SessionUser(_) => "session_user",
-            Expression::SHA(_) => "s_h_a",
-            Expression::SHA1Digest(_) => "s_h_a1_digest",
-            Expression::TimeToUnix(_) => "time_to_unix",
-            Expression::ArrayFunc(_) => "array_func",
-            Expression::ArrayLength(_) => "array_length",
-            Expression::ArraySize(_) => "array_size",
-            Expression::Cardinality(_) => "cardinality",
-            Expression::ArrayContains(_) => "array_contains",
-            Expression::ArrayPosition(_) => "array_position",
-            Expression::ArrayAppend(_) => "array_append",
-            Expression::ArrayPrepend(_) => "array_prepend",
-            Expression::ArrayConcat(_) => "array_concat",
-            Expression::ArraySort(_) => "array_sort",
-            Expression::ArrayReverse(_) => "array_reverse",
-            Expression::ArrayDistinct(_) => "array_distinct",
-            Expression::ArrayJoin(_) => "array_join",
-            Expression::ArrayToString(_) => "array_to_string",
-            Expression::Unnest(_) => "unnest",
-            Expression::Explode(_) => "explode",
-            Expression::ExplodeOuter(_) => "explode_outer",
-            Expression::ArrayFilter(_) => "array_filter",
-            Expression::ArrayTransform(_) => "array_transform",
-            Expression::ArrayFlatten(_) => "array_flatten",
-            Expression::ArrayCompact(_) => "array_compact",
-            Expression::ArrayIntersect(_) => "array_intersect",
-            Expression::ArrayUnion(_) => "array_union",
-            Expression::ArrayExcept(_) => "array_except",
-            Expression::ArrayRemove(_) => "array_remove",
-            Expression::ArrayZip(_) => "array_zip",
-            Expression::Sequence(_) => "sequence",
-            Expression::Generate(_) => "generate",
-            Expression::ExplodingGenerateSeries(_) => "exploding_generate_series",
-            Expression::ToArray(_) => "to_array",
-            Expression::StarMap(_) => "star_map",
-            Expression::StructFunc(_) => "struct_func",
-            Expression::StructExtract(_) => "struct_extract",
-            Expression::NamedStruct(_) => "named_struct",
-            Expression::MapFunc(_) => "map_func",
-            Expression::MapFromEntries(_) => "map_from_entries",
-            Expression::MapFromArrays(_) => "map_from_arrays",
-            Expression::MapKeys(_) => "map_keys",
-            Expression::MapValues(_) => "map_values",
-            Expression::MapContainsKey(_) => "map_contains_key",
-            Expression::MapConcat(_) => "map_concat",
-            Expression::ElementAt(_) => "element_at",
-            Expression::TransformKeys(_) => "transform_keys",
-            Expression::TransformValues(_) => "transform_values",
-            Expression::FunctionEmits(_) => "function_emits",
-            Expression::JsonExtract(_) => "json_extract",
-            Expression::JsonExtractScalar(_) => "json_extract_scalar",
-            Expression::JsonExtractPath(_) => "json_extract_path",
-            Expression::JsonArray(_) => "json_array",
-            Expression::JsonObject(_) => "json_object",
-            Expression::JsonQuery(_) => "json_query",
-            Expression::JsonValue(_) => "json_value",
-            Expression::JsonArrayLength(_) => "json_array_length",
-            Expression::JsonKeys(_) => "json_keys",
-            Expression::JsonType(_) => "json_type",
-            Expression::ParseJson(_) => "parse_json",
-            Expression::ToJson(_) => "to_json",
-            Expression::JsonSet(_) => "json_set",
-            Expression::JsonInsert(_) => "json_insert",
-            Expression::JsonRemove(_) => "json_remove",
-            Expression::JsonMergePatch(_) => "json_merge_patch",
-            Expression::JsonArrayAgg(_) => "json_array_agg",
-            Expression::JsonObjectAgg(_) => "json_object_agg",
-            Expression::Convert(_) => "convert",
-            Expression::Typeof(_) => "typeof",
-            Expression::Lambda(_) => "lambda",
-            Expression::Parameter(_) => "parameter",
-            Expression::Placeholder(_) => "placeholder",
-            Expression::NamedArgument(_) => "named_argument",
-            Expression::TableArgument(_) => "table_argument",
-            Expression::SqlComment(_) => "sql_comment",
-            Expression::NullSafeEq(_) => "null_safe_eq",
-            Expression::NullSafeNeq(_) => "null_safe_neq",
-            Expression::Glob(_) => "glob",
-            Expression::SimilarTo(_) => "similar_to",
-            Expression::Any(_) => "any",
-            Expression::All(_) => "all",
-            Expression::Overlaps(_) => "overlaps",
-            Expression::BitwiseLeftShift(_) => "bitwise_left_shift",
-            Expression::BitwiseRightShift(_) => "bitwise_right_shift",
-            Expression::BitwiseAndAgg(_) => "bitwise_and_agg",
-            Expression::BitwiseOrAgg(_) => "bitwise_or_agg",
-            Expression::BitwiseXorAgg(_) => "bitwise_xor_agg",
-            Expression::Subscript(_) => "subscript",
-            Expression::Dot(_) => "dot",
-            Expression::MethodCall(_) => "method_call",
-            Expression::ArraySlice(_) => "array_slice",
-            Expression::CreateTable(_) => "create_table",
-            Expression::DropTable(_) => "drop_table",
-            Expression::Undrop(_) => "undrop",
-            Expression::AlterTable(_) => "alter_table",
-            Expression::SplitTable(_) => "split_table",
-            Expression::FlashbackTable(_) => "flashback_table",
-            Expression::CreateIndex(_) => "create_index",
-            Expression::DropIndex(_) => "drop_index",
-            Expression::CreateView(_) => "create_view",
-            Expression::DropView(_) => "drop_view",
-            Expression::AlterView(_) => "alter_view",
-            Expression::AlterIndex(_) => "alter_index",
-            Expression::Truncate(_) => "truncate",
-            Expression::Use(_) => "use",
-            Expression::Cache(_) => "cache",
-            Expression::Uncache(_) => "uncache",
-            Expression::LoadData(_) => "load_data",
-            Expression::Pragma(_) => "pragma",
-            Expression::Grant(_) => "grant",
-            Expression::Revoke(_) => "revoke",
-            Expression::Comment(_) => "comment",
-            Expression::SetStatement(_) => "set_statement",
-            Expression::CreateSchema(_) => "create_schema",
-            Expression::DropSchema(_) => "drop_schema",
-            Expression::DropNamespace(_) => "drop_namespace",
-            Expression::CreateDatabase(_) => "create_database",
-            Expression::DropDatabase(_) => "drop_database",
-            Expression::CreateFunction(_) => "create_function",
-            Expression::DropFunction(_) => "drop_function",
-            Expression::CreateProcedure(_) => "create_procedure",
-            Expression::DropProcedure(_) => "drop_procedure",
-            Expression::CreateSequence(_) => "create_sequence",
-            Expression::CreateSynonym(_) => "create_synonym",
-            Expression::DropSequence(_) => "drop_sequence",
-            Expression::AlterSequence(_) => "alter_sequence",
-            Expression::CreateTrigger(_) => "create_trigger",
-            Expression::DropTrigger(_) => "drop_trigger",
-            Expression::CreateType(_) => "create_type",
-            Expression::DropType(_) => "drop_type",
-            Expression::Describe(_) => "describe",
-            Expression::Show(_) => "show",
-            Expression::Command(_) => "command",
-            Expression::TryCatch(_) => "try_catch",
-            Expression::Kill(_) => "kill",
-            Expression::Prepare(_) => "prepare",
-            Expression::Execute(_) => "execute",
-            Expression::Raw(_) => "raw",
-            Expression::CreateTask(_) => "create_task",
-            Expression::Paren(_) => "paren",
-            Expression::Annotated(_) => "annotated",
-            Expression::Refresh(_) => "refresh",
-            Expression::LockingStatement(_) => "locking_statement",
-            Expression::SequenceProperties(_) => "sequence_properties",
-            Expression::TruncateTable(_) => "truncate_table",
-            Expression::Clone(_) => "clone",
-            Expression::Attach(_) => "attach",
-            Expression::Detach(_) => "detach",
-            Expression::Install(_) => "install",
-            Expression::Summarize(_) => "summarize",
-            Expression::Declare(_) => "declare",
-            Expression::DeclareItem(_) => "declare_item",
-            Expression::Set(_) => "set",
-            Expression::Heredoc(_) => "heredoc",
-            Expression::SetItem(_) => "set_item",
-            Expression::QueryBand(_) => "query_band",
-            Expression::UserDefinedFunction(_) => "user_defined_function",
-            Expression::RecursiveWithSearch(_) => "recursive_with_search",
-            Expression::ProjectionDef(_) => "projection_def",
-            Expression::TableAlias(_) => "table_alias",
-            Expression::ByteString(_) => "byte_string",
-            Expression::HexStringExpr(_) => "hex_string_expr",
-            Expression::UnicodeString(_) => "unicode_string",
-            Expression::ColumnPosition(_) => "column_position",
-            Expression::ColumnDef(_) => "column_def",
-            Expression::AlterColumn(_) => "alter_column",
-            Expression::AlterSortKey(_) => "alter_sort_key",
-            Expression::AlterSet(_) => "alter_set",
-            Expression::RenameColumn(_) => "rename_column",
-            Expression::Comprehension(_) => "comprehension",
-            Expression::MergeTreeTTLAction(_) => "merge_tree_t_t_l_action",
-            Expression::MergeTreeTTL(_) => "merge_tree_t_t_l",
-            Expression::IndexConstraintOption(_) => "index_constraint_option",
-            Expression::ColumnConstraint(_) => "column_constraint",
-            Expression::PeriodForSystemTimeConstraint(_) => "period_for_system_time_constraint",
-            Expression::CaseSpecificColumnConstraint(_) => "case_specific_column_constraint",
-            Expression::CharacterSetColumnConstraint(_) => "character_set_column_constraint",
-            Expression::CheckColumnConstraint(_) => "check_column_constraint",
-            Expression::AssumeColumnConstraint(_) => "assume_column_constraint",
-            Expression::CompressColumnConstraint(_) => "compress_column_constraint",
-            Expression::DateFormatColumnConstraint(_) => "date_format_column_constraint",
-            Expression::EphemeralColumnConstraint(_) => "ephemeral_column_constraint",
-            Expression::WithOperator(_) => "with_operator",
-            Expression::GeneratedAsIdentityColumnConstraint(_) => {
-                "generated_as_identity_column_constraint"
-            }
-            Expression::AutoIncrementColumnConstraint(_) => "auto_increment_column_constraint",
-            Expression::CommentColumnConstraint(_) => "comment_column_constraint",
-            Expression::GeneratedAsRowColumnConstraint(_) => "generated_as_row_column_constraint",
-            Expression::IndexColumnConstraint(_) => "index_column_constraint",
-            Expression::MaskingPolicyColumnConstraint(_) => "masking_policy_column_constraint",
-            Expression::NotNullColumnConstraint(_) => "not_null_column_constraint",
-            Expression::PrimaryKeyColumnConstraint(_) => "primary_key_column_constraint",
-            Expression::UniqueColumnConstraint(_) => "unique_column_constraint",
-            Expression::WatermarkColumnConstraint(_) => "watermark_column_constraint",
-            Expression::ComputedColumnConstraint(_) => "computed_column_constraint",
-            Expression::InOutColumnConstraint(_) => "in_out_column_constraint",
-            Expression::DefaultColumnConstraint(_) => "default_column_constraint",
-            Expression::PathColumnConstraint(_) => "path_column_constraint",
-            Expression::Constraint(_) => "constraint",
-            Expression::Export(_) => "export",
-            Expression::Filter(_) => "filter",
-            Expression::Changes(_) => "changes",
-            Expression::CopyParameter(_) => "copy_parameter",
-            Expression::Credentials(_) => "credentials",
-            Expression::Directory(_) => "directory",
-            Expression::ForeignKey(_) => "foreign_key",
-            Expression::ColumnPrefix(_) => "column_prefix",
-            Expression::PrimaryKey(_) => "primary_key",
-            Expression::IntoClause(_) => "into_clause",
-            Expression::JoinHint(_) => "join_hint",
-            Expression::Opclass(_) => "opclass",
-            Expression::Index(_) => "index",
-            Expression::IndexParameters(_) => "index_parameters",
-            Expression::ConditionalInsert(_) => "conditional_insert",
-            Expression::MultitableInserts(_) => "multitable_inserts",
-            Expression::OnConflict(_) => "on_conflict",
-            Expression::OnCondition(_) => "on_condition",
-            Expression::Returning(_) => "returning",
-            Expression::Introducer(_) => "introducer",
-            Expression::PartitionRange(_) => "partition_range",
-            Expression::Fetch(_) => "fetch",
-            Expression::Group(_) => "group",
-            Expression::Cube(_) => "cube",
-            Expression::Rollup(_) => "rollup",
-            Expression::GroupingSets(_) => "grouping_sets",
-            Expression::LimitOptions(_) => "limit_options",
-            Expression::Lateral(_) => "lateral",
-            Expression::TableFromRows(_) => "table_from_rows",
-            Expression::RowsFrom(_) => "rows_from",
-            Expression::MatchRecognizeMeasure(_) => "match_recognize_measure",
-            Expression::WithFill(_) => "with_fill",
-            Expression::Property(_) => "property",
-            Expression::GrantPrivilege(_) => "grant_privilege",
-            Expression::GrantPrincipal(_) => "grant_principal",
-            Expression::AllowedValuesProperty(_) => "allowed_values_property",
-            Expression::AlgorithmProperty(_) => "algorithm_property",
-            Expression::AutoIncrementProperty(_) => "auto_increment_property",
-            Expression::AutoRefreshProperty(_) => "auto_refresh_property",
-            Expression::BackupProperty(_) => "backup_property",
-            Expression::BuildProperty(_) => "build_property",
-            Expression::BlockCompressionProperty(_) => "block_compression_property",
-            Expression::CharacterSetProperty(_) => "character_set_property",
-            Expression::ChecksumProperty(_) => "checksum_property",
-            Expression::CollateProperty(_) => "collate_property",
-            Expression::DataBlocksizeProperty(_) => "data_blocksize_property",
-            Expression::DataDeletionProperty(_) => "data_deletion_property",
-            Expression::DefinerProperty(_) => "definer_property",
-            Expression::DistKeyProperty(_) => "dist_key_property",
-            Expression::DistributedByProperty(_) => "distributed_by_property",
-            Expression::DistStyleProperty(_) => "dist_style_property",
-            Expression::DuplicateKeyProperty(_) => "duplicate_key_property",
-            Expression::EngineProperty(_) => "engine_property",
-            Expression::ToTableProperty(_) => "to_table_property",
-            Expression::ExecuteAsProperty(_) => "execute_as_property",
-            Expression::ExternalProperty(_) => "external_property",
-            Expression::FallbackProperty(_) => "fallback_property",
-            Expression::FileFormatProperty(_) => "file_format_property",
-            Expression::CredentialsProperty(_) => "credentials_property",
-            Expression::FreespaceProperty(_) => "freespace_property",
-            Expression::InheritsProperty(_) => "inherits_property",
-            Expression::InputModelProperty(_) => "input_model_property",
-            Expression::OutputModelProperty(_) => "output_model_property",
-            Expression::IsolatedLoadingProperty(_) => "isolated_loading_property",
-            Expression::JournalProperty(_) => "journal_property",
-            Expression::LanguageProperty(_) => "language_property",
-            Expression::EnviromentProperty(_) => "enviroment_property",
-            Expression::ClusteredByProperty(_) => "clustered_by_property",
-            Expression::DictProperty(_) => "dict_property",
-            Expression::DictRange(_) => "dict_range",
-            Expression::OnCluster(_) => "on_cluster",
-            Expression::LikeProperty(_) => "like_property",
-            Expression::LocationProperty(_) => "location_property",
-            Expression::LockProperty(_) => "lock_property",
-            Expression::LockingProperty(_) => "locking_property",
-            Expression::LogProperty(_) => "log_property",
-            Expression::MaterializedProperty(_) => "materialized_property",
-            Expression::MergeBlockRatioProperty(_) => "merge_block_ratio_property",
-            Expression::OnProperty(_) => "on_property",
-            Expression::OnCommitProperty(_) => "on_commit_property",
-            Expression::PartitionedByProperty(_) => "partitioned_by_property",
-            Expression::PartitionByProperty(_) => "partition_by_property",
-            Expression::PartitionedByBucket(_) => "partitioned_by_bucket",
-            Expression::ClusterByColumnsProperty(_) => "cluster_by_columns_property",
-            Expression::PartitionByTruncate(_) => "partition_by_truncate",
-            Expression::PartitionByRangeProperty(_) => "partition_by_range_property",
-            Expression::PartitionByRangePropertyDynamic(_) => "partition_by_range_property_dynamic",
-            Expression::PartitionByListProperty(_) => "partition_by_list_property",
-            Expression::PartitionList(_) => "partition_list",
-            Expression::Partition(_) => "partition",
-            Expression::RefreshTriggerProperty(_) => "refresh_trigger_property",
-            Expression::UniqueKeyProperty(_) => "unique_key_property",
-            Expression::RollupProperty(_) => "rollup_property",
-            Expression::PartitionBoundSpec(_) => "partition_bound_spec",
-            Expression::PartitionedOfProperty(_) => "partitioned_of_property",
-            Expression::RemoteWithConnectionModelProperty(_) => {
-                "remote_with_connection_model_property"
-            }
-            Expression::ReturnsProperty(_) => "returns_property",
-            Expression::RowFormatProperty(_) => "row_format_property",
-            Expression::RowFormatDelimitedProperty(_) => "row_format_delimited_property",
-            Expression::RowFormatSerdeProperty(_) => "row_format_serde_property",
-            Expression::QueryTransform(_) => "query_transform",
-            Expression::SampleProperty(_) => "sample_property",
-            Expression::SecurityProperty(_) => "security_property",
-            Expression::SchemaCommentProperty(_) => "schema_comment_property",
-            Expression::SemanticView(_) => "semantic_view",
-            Expression::SerdeProperties(_) => "serde_properties",
-            Expression::SetProperty(_) => "set_property",
-            Expression::SharingProperty(_) => "sharing_property",
-            Expression::SetConfigProperty(_) => "set_config_property",
-            Expression::SettingsProperty(_) => "settings_property",
-            Expression::SortKeyProperty(_) => "sort_key_property",
-            Expression::SqlReadWriteProperty(_) => "sql_read_write_property",
-            Expression::SqlSecurityProperty(_) => "sql_security_property",
-            Expression::StabilityProperty(_) => "stability_property",
-            Expression::StorageHandlerProperty(_) => "storage_handler_property",
-            Expression::TemporaryProperty(_) => "temporary_property",
-            Expression::Tags(_) => "tags",
-            Expression::TransformModelProperty(_) => "transform_model_property",
-            Expression::TransientProperty(_) => "transient_property",
-            Expression::UsingTemplateProperty(_) => "using_template_property",
-            Expression::ViewAttributeProperty(_) => "view_attribute_property",
-            Expression::VolatileProperty(_) => "volatile_property",
-            Expression::WithDataProperty(_) => "with_data_property",
-            Expression::WithJournalTableProperty(_) => "with_journal_table_property",
-            Expression::WithSchemaBindingProperty(_) => "with_schema_binding_property",
-            Expression::WithSystemVersioningProperty(_) => "with_system_versioning_property",
-            Expression::WithProcedureOptions(_) => "with_procedure_options",
-            Expression::EncodeProperty(_) => "encode_property",
-            Expression::IncludeProperty(_) => "include_property",
-            Expression::Properties(_) => "properties",
-            Expression::OptionsProperty(_) => "options_property",
-            Expression::InputOutputFormat(_) => "input_output_format",
-            Expression::Reference(_) => "reference",
-            Expression::QueryOption(_) => "query_option",
-            Expression::WithTableHint(_) => "with_table_hint",
-            Expression::IndexTableHint(_) => "index_table_hint",
-            Expression::HistoricalData(_) => "historical_data",
-            Expression::Get(_) => "get",
-            Expression::SetOperation(_) => "set_operation",
-            Expression::Var(_) => "var",
-            Expression::Variadic(_) => "variadic",
-            Expression::Version(_) => "version",
-            Expression::Schema(_) => "schema",
-            Expression::Lock(_) => "lock",
-            Expression::TableSample(_) => "table_sample",
-            Expression::Tag(_) => "tag",
-            Expression::UnpivotColumns(_) => "unpivot_columns",
-            Expression::WindowSpec(_) => "window_spec",
-            Expression::SessionParameter(_) => "session_parameter",
-            Expression::PseudoType(_) => "pseudo_type",
-            Expression::ObjectIdentifier(_) => "object_identifier",
-            Expression::Transaction(_) => "transaction",
-            Expression::Commit(_) => "commit",
-            Expression::Rollback(_) => "rollback",
-            Expression::AlterSession(_) => "alter_session",
-            Expression::Analyze(_) => "analyze",
-            Expression::AnalyzeStatistics(_) => "analyze_statistics",
-            Expression::AnalyzeHistogram(_) => "analyze_histogram",
-            Expression::AnalyzeSample(_) => "analyze_sample",
-            Expression::AnalyzeListChainedRows(_) => "analyze_list_chained_rows",
-            Expression::AnalyzeDelete(_) => "analyze_delete",
-            Expression::AnalyzeWith(_) => "analyze_with",
-            Expression::AnalyzeValidate(_) => "analyze_validate",
-            Expression::AddPartition(_) => "add_partition",
-            Expression::AttachOption(_) => "attach_option",
-            Expression::DropPartition(_) => "drop_partition",
-            Expression::ReplacePartition(_) => "replace_partition",
-            Expression::DPipe(_) => "d_pipe",
-            Expression::Operator(_) => "operator",
-            Expression::PivotAny(_) => "pivot_any",
-            Expression::Aliases(_) => "aliases",
-            Expression::AtIndex(_) => "at_index",
-            Expression::FromTimeZone(_) => "from_time_zone",
-            Expression::FormatPhrase(_) => "format_phrase",
-            Expression::ForIn(_) => "for_in",
-            Expression::TimeUnit(_) => "time_unit",
-            Expression::IntervalOp(_) => "interval_op",
-            Expression::IntervalSpan(_) => "interval_span",
-            Expression::HavingMax(_) => "having_max",
-            Expression::CosineDistance(_) => "cosine_distance",
-            Expression::DotProduct(_) => "dot_product",
-            Expression::EuclideanDistance(_) => "euclidean_distance",
-            Expression::ManhattanDistance(_) => "manhattan_distance",
-            Expression::JarowinklerSimilarity(_) => "jarowinkler_similarity",
-            Expression::Booland(_) => "booland",
-            Expression::Boolor(_) => "boolor",
-            Expression::ParameterizedAgg(_) => "parameterized_agg",
-            Expression::ArgMax(_) => "arg_max",
-            Expression::ArgMin(_) => "arg_min",
-            Expression::ApproxTopK(_) => "approx_top_k",
-            Expression::ApproxTopKAccumulate(_) => "approx_top_k_accumulate",
-            Expression::ApproxTopKCombine(_) => "approx_top_k_combine",
-            Expression::ApproxTopKEstimate(_) => "approx_top_k_estimate",
-            Expression::ApproxTopSum(_) => "approx_top_sum",
-            Expression::ApproxQuantiles(_) => "approx_quantiles",
-            Expression::Minhash(_) => "minhash",
-            Expression::FarmFingerprint(_) => "farm_fingerprint",
-            Expression::Float64(_) => "float64",
-            Expression::Transform(_) => "transform",
-            Expression::Translate(_) => "translate",
-            Expression::Grouping(_) => "grouping",
-            Expression::GroupingId(_) => "grouping_id",
-            Expression::Anonymous(_) => "anonymous",
-            Expression::AnonymousAggFunc(_) => "anonymous_agg_func",
-            Expression::CombinedAggFunc(_) => "combined_agg_func",
-            Expression::CombinedParameterizedAgg(_) => "combined_parameterized_agg",
-            Expression::HashAgg(_) => "hash_agg",
-            Expression::Hll(_) => "hll",
-            Expression::Apply(_) => "apply",
-            Expression::ToBoolean(_) => "to_boolean",
-            Expression::List(_) => "list",
-            Expression::ToMap(_) => "to_map",
-            Expression::Pad(_) => "pad",
-            Expression::ToChar(_) => "to_char",
-            Expression::ToNumber(_) => "to_number",
-            Expression::ToDouble(_) => "to_double",
-            Expression::Int64(_) => "int64",
-            Expression::StringFunc(_) => "string_func",
-            Expression::ToDecfloat(_) => "to_decfloat",
-            Expression::TryToDecfloat(_) => "try_to_decfloat",
-            Expression::ToFile(_) => "to_file",
-            Expression::Columns(_) => "columns",
-            Expression::ConvertToCharset(_) => "convert_to_charset",
-            Expression::ConvertTimezone(_) => "convert_timezone",
-            Expression::GenerateSeries(_) => "generate_series",
-            Expression::AIAgg(_) => "a_i_agg",
-            Expression::AIClassify(_) => "a_i_classify",
-            Expression::ArrayAll(_) => "array_all",
-            Expression::ArrayAny(_) => "array_any",
-            Expression::ArrayConstructCompact(_) => "array_construct_compact",
-            Expression::StPoint(_) => "st_point",
-            Expression::StDistance(_) => "st_distance",
-            Expression::StringToArray(_) => "string_to_array",
-            Expression::ArraySum(_) => "array_sum",
-            Expression::ObjectAgg(_) => "object_agg",
-            Expression::CastToStrType(_) => "cast_to_str_type",
-            Expression::CheckJson(_) => "check_json",
-            Expression::CheckXml(_) => "check_xml",
-            Expression::TranslateCharacters(_) => "translate_characters",
-            Expression::CurrentSchemas(_) => "current_schemas",
-            Expression::CurrentDatetime(_) => "current_datetime",
-            Expression::Localtime(_) => "localtime",
-            Expression::Localtimestamp(_) => "localtimestamp",
-            Expression::Systimestamp(_) => "systimestamp",
-            Expression::CurrentSchema(_) => "current_schema",
-            Expression::CurrentUser(_) => "current_user",
-            Expression::UtcTime(_) => "utc_time",
-            Expression::UtcTimestamp(_) => "utc_timestamp",
-            Expression::Timestamp(_) => "timestamp",
-            Expression::DateBin(_) => "date_bin",
-            Expression::Datetime(_) => "datetime",
-            Expression::DatetimeAdd(_) => "datetime_add",
-            Expression::DatetimeSub(_) => "datetime_sub",
-            Expression::DatetimeDiff(_) => "datetime_diff",
-            Expression::DatetimeTrunc(_) => "datetime_trunc",
-            Expression::Dayname(_) => "dayname",
-            Expression::MakeInterval(_) => "make_interval",
-            Expression::PreviousDay(_) => "previous_day",
-            Expression::Elt(_) => "elt",
-            Expression::TimestampAdd(_) => "timestamp_add",
-            Expression::TimestampSub(_) => "timestamp_sub",
-            Expression::TimestampDiff(_) => "timestamp_diff",
-            Expression::TimeSlice(_) => "time_slice",
-            Expression::TimeAdd(_) => "time_add",
-            Expression::TimeSub(_) => "time_sub",
-            Expression::TimeDiff(_) => "time_diff",
-            Expression::TimeTrunc(_) => "time_trunc",
-            Expression::DateFromParts(_) => "date_from_parts",
-            Expression::TimeFromParts(_) => "time_from_parts",
-            Expression::DecodeCase(_) => "decode_case",
-            Expression::Decrypt(_) => "decrypt",
-            Expression::DecryptRaw(_) => "decrypt_raw",
-            Expression::Encode(_) => "encode",
-            Expression::Encrypt(_) => "encrypt",
-            Expression::EncryptRaw(_) => "encrypt_raw",
-            Expression::EqualNull(_) => "equal_null",
-            Expression::ToBinary(_) => "to_binary",
-            Expression::Base64DecodeBinary(_) => "base64_decode_binary",
-            Expression::Base64DecodeString(_) => "base64_decode_string",
-            Expression::Base64Encode(_) => "base64_encode",
-            Expression::TryBase64DecodeBinary(_) => "try_base64_decode_binary",
-            Expression::TryBase64DecodeString(_) => "try_base64_decode_string",
-            Expression::GapFill(_) => "gap_fill",
-            Expression::GenerateDateArray(_) => "generate_date_array",
-            Expression::GenerateTimestampArray(_) => "generate_timestamp_array",
-            Expression::GetExtract(_) => "get_extract",
-            Expression::Getbit(_) => "getbit",
-            Expression::OverflowTruncateBehavior(_) => "overflow_truncate_behavior",
-            Expression::HexEncode(_) => "hex_encode",
-            Expression::Compress(_) => "compress",
-            Expression::DecompressBinary(_) => "decompress_binary",
-            Expression::DecompressString(_) => "decompress_string",
-            Expression::Xor(_) => "xor",
-            Expression::Nullif(_) => "nullif",
-            Expression::JSON(_) => "j_s_o_n",
-            Expression::JSONPath(_) => "j_s_o_n_path",
-            Expression::JSONPathFilter(_) => "j_s_o_n_path_filter",
-            Expression::JSONPathKey(_) => "j_s_o_n_path_key",
-            Expression::JSONPathRecursive(_) => "j_s_o_n_path_recursive",
-            Expression::JSONPathScript(_) => "j_s_o_n_path_script",
-            Expression::JSONPathSlice(_) => "j_s_o_n_path_slice",
-            Expression::JSONPathSelector(_) => "j_s_o_n_path_selector",
-            Expression::JSONPathSubscript(_) => "j_s_o_n_path_subscript",
-            Expression::JSONPathUnion(_) => "j_s_o_n_path_union",
-            Expression::Format(_) => "format",
-            Expression::JSONKeys(_) => "j_s_o_n_keys",
-            Expression::JSONKeyValue(_) => "j_s_o_n_key_value",
-            Expression::JSONKeysAtDepth(_) => "j_s_o_n_keys_at_depth",
-            Expression::JSONObject(_) => "j_s_o_n_object",
-            Expression::JSONObjectAgg(_) => "j_s_o_n_object_agg",
-            Expression::JSONBObjectAgg(_) => "j_s_o_n_b_object_agg",
-            Expression::JSONArray(_) => "j_s_o_n_array",
-            Expression::JSONArrayAgg(_) => "j_s_o_n_array_agg",
-            Expression::JSONExists(_) => "j_s_o_n_exists",
-            Expression::JSONColumnDef(_) => "j_s_o_n_column_def",
-            Expression::JSONSchema(_) => "j_s_o_n_schema",
-            Expression::JSONSet(_) => "j_s_o_n_set",
-            Expression::JSONStripNulls(_) => "j_s_o_n_strip_nulls",
-            Expression::JSONValue(_) => "j_s_o_n_value",
-            Expression::JSONValueArray(_) => "j_s_o_n_value_array",
-            Expression::JSONRemove(_) => "j_s_o_n_remove",
-            Expression::JSONTable(_) => "j_s_o_n_table",
-            Expression::JSONType(_) => "j_s_o_n_type",
-            Expression::ObjectInsert(_) => "object_insert",
-            Expression::OpenJSONColumnDef(_) => "open_j_s_o_n_column_def",
-            Expression::OpenJSON(_) => "open_j_s_o_n",
-            Expression::JSONBExists(_) => "j_s_o_n_b_exists",
-            Expression::JSONBContains(_) => "j_s_o_n_b_contains",
-            Expression::JSONBExtract(_) => "j_s_o_n_b_extract",
-            Expression::JSONCast(_) => "j_s_o_n_cast",
-            Expression::JSONExtract(_) => "j_s_o_n_extract",
-            Expression::JSONExtractQuote(_) => "j_s_o_n_extract_quote",
-            Expression::JSONExtractArray(_) => "j_s_o_n_extract_array",
-            Expression::JSONExtractScalar(_) => "j_s_o_n_extract_scalar",
-            Expression::JSONBExtractScalar(_) => "j_s_o_n_b_extract_scalar",
-            Expression::JSONFormat(_) => "j_s_o_n_format",
-            Expression::JSONBool(_) => "j_s_o_n_bool",
-            Expression::JSONPathRoot(_) => "j_s_o_n_path_root",
-            Expression::JSONArrayAppend(_) => "j_s_o_n_array_append",
-            Expression::JSONArrayContains(_) => "j_s_o_n_array_contains",
-            Expression::JSONArrayInsert(_) => "j_s_o_n_array_insert",
-            Expression::ParseJSON(_) => "parse_j_s_o_n",
-            Expression::ParseUrl(_) => "parse_url",
-            Expression::ParseIp(_) => "parse_ip",
-            Expression::ParseTime(_) => "parse_time",
-            Expression::ParseDatetime(_) => "parse_datetime",
-            Expression::Map(_) => "map",
-            Expression::MapCat(_) => "map_cat",
-            Expression::MapDelete(_) => "map_delete",
-            Expression::MapInsert(_) => "map_insert",
-            Expression::MapPick(_) => "map_pick",
-            Expression::ScopeResolution(_) => "scope_resolution",
-            Expression::Slice(_) => "slice",
-            Expression::VarMap(_) => "var_map",
-            Expression::MatchAgainst(_) => "match_against",
-            Expression::MD5Digest(_) => "m_d5_digest",
-            Expression::MD5NumberLower64(_) => "m_d5_number_lower64",
-            Expression::MD5NumberUpper64(_) => "m_d5_number_upper64",
-            Expression::Monthname(_) => "monthname",
-            Expression::Ntile(_) => "ntile",
-            Expression::Normalize(_) => "normalize",
-            Expression::Normal(_) => "normal",
-            Expression::Predict(_) => "predict",
-            Expression::MLTranslate(_) => "m_l_translate",
-            Expression::FeaturesAtTime(_) => "features_at_time",
-            Expression::GenerateEmbedding(_) => "generate_embedding",
-            Expression::MLForecast(_) => "m_l_forecast",
-            Expression::ModelAttribute(_) => "model_attribute",
-            Expression::VectorSearch(_) => "vector_search",
-            Expression::Quantile(_) => "quantile",
-            Expression::ApproxQuantile(_) => "approx_quantile",
-            Expression::ApproxPercentileEstimate(_) => "approx_percentile_estimate",
-            Expression::Randn(_) => "randn",
-            Expression::Randstr(_) => "randstr",
-            Expression::RangeN(_) => "range_n",
-            Expression::RangeBucket(_) => "range_bucket",
-            Expression::ReadCSV(_) => "read_c_s_v",
-            Expression::ReadParquet(_) => "read_parquet",
-            Expression::Reduce(_) => "reduce",
-            Expression::RegexpExtractAll(_) => "regexp_extract_all",
-            Expression::RegexpILike(_) => "regexp_i_like",
-            Expression::RegexpFullMatch(_) => "regexp_full_match",
-            Expression::RegexpInstr(_) => "regexp_instr",
-            Expression::RegexpSplit(_) => "regexp_split",
-            Expression::RegexpCount(_) => "regexp_count",
-            Expression::RegrValx(_) => "regr_valx",
-            Expression::RegrValy(_) => "regr_valy",
-            Expression::RegrAvgy(_) => "regr_avgy",
-            Expression::RegrAvgx(_) => "regr_avgx",
-            Expression::RegrCount(_) => "regr_count",
-            Expression::RegrIntercept(_) => "regr_intercept",
-            Expression::RegrR2(_) => "regr_r2",
-            Expression::RegrSxx(_) => "regr_sxx",
-            Expression::RegrSxy(_) => "regr_sxy",
-            Expression::RegrSyy(_) => "regr_syy",
-            Expression::RegrSlope(_) => "regr_slope",
-            Expression::SafeAdd(_) => "safe_add",
-            Expression::SafeDivide(_) => "safe_divide",
-            Expression::SafeMultiply(_) => "safe_multiply",
-            Expression::SafeSubtract(_) => "safe_subtract",
-            Expression::SHA2(_) => "s_h_a2",
-            Expression::SHA2Digest(_) => "s_h_a2_digest",
-            Expression::SortArray(_) => "sort_array",
-            Expression::SplitPart(_) => "split_part",
-            Expression::SubstringIndex(_) => "substring_index",
-            Expression::StandardHash(_) => "standard_hash",
-            Expression::StrPosition(_) => "str_position",
-            Expression::Search(_) => "search",
-            Expression::SearchIp(_) => "search_ip",
-            Expression::StrToDate(_) => "str_to_date",
-            Expression::DateStrToDate(_) => "date_str_to_date",
-            Expression::DateToDateStr(_) => "date_to_date_str",
-            Expression::StrToTime(_) => "str_to_time",
-            Expression::StrToUnix(_) => "str_to_unix",
-            Expression::StrToMap(_) => "str_to_map",
-            Expression::NumberToStr(_) => "number_to_str",
-            Expression::FromBase(_) => "from_base",
-            Expression::Stuff(_) => "stuff",
-            Expression::TimeToStr(_) => "time_to_str",
-            Expression::TimeStrToTime(_) => "time_str_to_time",
-            Expression::TsOrDsAdd(_) => "ts_or_ds_add",
-            Expression::TsOrDsDiff(_) => "ts_or_ds_diff",
-            Expression::TsOrDsToDate(_) => "ts_or_ds_to_date",
-            Expression::TsOrDsToTime(_) => "ts_or_ds_to_time",
-            Expression::Unhex(_) => "unhex",
-            Expression::Uniform(_) => "uniform",
-            Expression::UnixToStr(_) => "unix_to_str",
-            Expression::UnixToTime(_) => "unix_to_time",
-            Expression::Uuid(_) => "uuid",
-            Expression::TimestampFromParts(_) => "timestamp_from_parts",
-            Expression::TimestampTzFromParts(_) => "timestamp_tz_from_parts",
-            Expression::Corr(_) => "corr",
-            Expression::WidthBucket(_) => "width_bucket",
-            Expression::CovarSamp(_) => "covar_samp",
-            Expression::CovarPop(_) => "covar_pop",
-            Expression::Week(_) => "week",
-            Expression::XMLElement(_) => "x_m_l_element",
-            Expression::XMLGet(_) => "x_m_l_get",
-            Expression::XMLTable(_) => "x_m_l_table",
-            Expression::XMLKeyValueOption(_) => "x_m_l_key_value_option",
-            Expression::Zipf(_) => "zipf",
-            Expression::Merge(_) => "merge",
-            Expression::When(_) => "when",
-            Expression::Whens(_) => "whens",
-            Expression::NextValueFor(_) => "next_value_for",
-            Expression::ReturnStmt(_) => "return_stmt",
-        }
-    }
-
-    /// Returns the primary child expression (".this" in sqlglot).
-    pub fn get_this(&self) -> Option<&Expression> {
-        match self {
-            // Unary ops
-            Expression::Not(u) | Expression::Neg(u) | Expression::BitwiseNot(u) => Some(&u.this),
-            // UnaryFunc variants
-            Expression::Upper(f)
-            | Expression::Lower(f)
-            | Expression::Length(f)
-            | Expression::LTrim(f)
-            | Expression::RTrim(f)
-            | Expression::Reverse(f)
-            | Expression::Abs(f)
-            | Expression::Sqrt(f)
-            | Expression::Cbrt(f)
-            | Expression::Ln(f)
-            | Expression::Exp(f)
-            | Expression::Sign(f)
-            | Expression::Date(f)
-            | Expression::Time(f)
-            | Expression::Initcap(f)
-            | Expression::Ascii(f)
-            | Expression::Chr(f)
-            | Expression::Soundex(f)
-            | Expression::ByteLength(f)
-            | Expression::Hex(f)
-            | Expression::LowerHex(f)
-            | Expression::Unicode(f)
-            | Expression::Typeof(f)
-            | Expression::Explode(f)
-            | Expression::ExplodeOuter(f)
-            | Expression::MapFromEntries(f)
-            | Expression::MapKeys(f)
-            | Expression::MapValues(f)
-            | Expression::ArrayLength(f)
-            | Expression::ArraySize(f)
-            | Expression::Cardinality(f)
-            | Expression::ArrayReverse(f)
-            | Expression::ArrayDistinct(f)
-            | Expression::ArrayFlatten(f)
-            | Expression::ArrayCompact(f)
-            | Expression::ToArray(f)
-            | Expression::JsonArrayLength(f)
-            | Expression::JsonKeys(f)
-            | Expression::JsonType(f)
-            | Expression::ParseJson(f)
-            | Expression::ToJson(f)
-            | Expression::Radians(f)
-            | Expression::Degrees(f)
-            | Expression::Sin(f)
-            | Expression::Cos(f)
-            | Expression::Tan(f)
-            | Expression::Asin(f)
-            | Expression::Acos(f)
-            | Expression::Atan(f)
-            | Expression::IsNan(f)
-            | Expression::IsInf(f)
-            | Expression::Year(f)
-            | Expression::Month(f)
-            | Expression::Day(f)
-            | Expression::Hour(f)
-            | Expression::Minute(f)
-            | Expression::Second(f)
-            | Expression::DayOfWeek(f)
-            | Expression::DayOfWeekIso(f)
-            | Expression::DayOfMonth(f)
-            | Expression::DayOfYear(f)
-            | Expression::WeekOfYear(f)
-            | Expression::Quarter(f)
-            | Expression::Epoch(f)
-            | Expression::EpochMs(f)
-            | Expression::BitwiseCount(f)
-            | Expression::DateFromUnixDate(f)
-            | Expression::UnixDate(f)
-            | Expression::UnixSeconds(f)
-            | Expression::UnixMillis(f)
-            | Expression::UnixMicros(f)
-            | Expression::TimeStrToDate(f)
-            | Expression::DateToDi(f)
-            | Expression::DiToDate(f)
-            | Expression::TsOrDiToDi(f)
-            | Expression::TsOrDsToDatetime(f)
-            | Expression::TsOrDsToTimestamp(f)
-            | Expression::YearOfWeek(f)
-            | Expression::YearOfWeekIso(f)
-            | Expression::SHA(f)
-            | Expression::SHA1Digest(f)
-            | Expression::TimeToUnix(f)
-            | Expression::TimeStrToUnix(f)
-            | Expression::Int64(f)
-            | Expression::JSONBool(f)
-            | Expression::MD5NumberLower64(f)
-            | Expression::MD5NumberUpper64(f)
-            | Expression::DateStrToDate(f)
-            | Expression::DateToDateStr(f) => Some(&f.this),
-            // BinaryFunc - this is the primary child
-            Expression::Power(f)
-            | Expression::NullIf(f)
-            | Expression::IfNull(f)
-            | Expression::Nvl(f)
-            | Expression::Contains(f)
-            | Expression::StartsWith(f)
-            | Expression::EndsWith(f)
-            | Expression::Levenshtein(f)
-            | Expression::ModFunc(f)
-            | Expression::IntDiv(f)
-            | Expression::Atan2(f)
-            | Expression::AddMonths(f)
-            | Expression::MonthsBetween(f)
-            | Expression::NextDay(f)
-            | Expression::UnixToTimeStr(f)
-            | Expression::ArrayContains(f)
-            | Expression::ArrayPosition(f)
-            | Expression::ArrayAppend(f)
-            | Expression::ArrayPrepend(f)
-            | Expression::ArrayUnion(f)
-            | Expression::ArrayExcept(f)
-            | Expression::ArrayRemove(f)
-            | Expression::StarMap(f)
-            | Expression::MapFromArrays(f)
-            | Expression::MapContainsKey(f)
-            | Expression::ElementAt(f)
-            | Expression::JsonMergePatch(f)
-            | Expression::JSONBContains(f)
-            | Expression::JSONBExtract(f) => Some(&f.this),
-            // AggFunc - this is the primary child
-            Expression::Sum(af)
-            | Expression::Avg(af)
-            | Expression::Min(af)
-            | Expression::Max(af)
-            | Expression::ArrayAgg(af)
-            | Expression::CountIf(af)
-            | Expression::Stddev(af)
-            | Expression::StddevPop(af)
-            | Expression::StddevSamp(af)
-            | Expression::Variance(af)
-            | Expression::VarPop(af)
-            | Expression::VarSamp(af)
-            | Expression::Median(af)
-            | Expression::Mode(af)
-            | Expression::First(af)
-            | Expression::Last(af)
-            | Expression::AnyValue(af)
-            | Expression::ApproxDistinct(af)
-            | Expression::ApproxCountDistinct(af)
-            | Expression::LogicalAnd(af)
-            | Expression::LogicalOr(af)
-            | Expression::Skewness(af)
-            | Expression::ArrayConcatAgg(af)
-            | Expression::ArrayUniqueAgg(af)
-            | Expression::BoolXorAgg(af)
-            | Expression::BitwiseAndAgg(af)
-            | Expression::BitwiseOrAgg(af)
-            | Expression::BitwiseXorAgg(af) => Some(&af.this),
-            // Binary operations - left is "this" in sqlglot
-            Expression::And(op)
-            | Expression::Or(op)
-            | Expression::Add(op)
-            | Expression::Sub(op)
-            | Expression::Mul(op)
-            | Expression::Div(op)
-            | Expression::Mod(op)
-            | Expression::Eq(op)
-            | Expression::Neq(op)
-            | Expression::Lt(op)
-            | Expression::Lte(op)
-            | Expression::Gt(op)
-            | Expression::Gte(op)
-            | Expression::BitwiseAnd(op)
-            | Expression::BitwiseOr(op)
-            | Expression::BitwiseXor(op)
-            | Expression::Concat(op)
-            | Expression::Adjacent(op)
-            | Expression::TsMatch(op)
-            | Expression::PropertyEQ(op)
-            | Expression::ArrayContainsAll(op)
-            | Expression::ArrayContainedBy(op)
-            | Expression::ArrayOverlaps(op)
-            | Expression::JSONBContainsAllTopKeys(op)
-            | Expression::JSONBContainsAnyTopKeys(op)
-            | Expression::JSONBDeleteAtPath(op)
-            | Expression::ExtendsLeft(op)
-            | Expression::ExtendsRight(op)
-            | Expression::Is(op)
-            | Expression::MemberOf(op)
-            | Expression::Match(op)
-            | Expression::NullSafeEq(op)
-            | Expression::NullSafeNeq(op)
-            | Expression::Glob(op)
-            | Expression::BitwiseLeftShift(op)
-            | Expression::BitwiseRightShift(op) => Some(&op.left),
-            // Like operations - left is "this"
-            Expression::Like(op) | Expression::ILike(op) => Some(&op.left),
-            // Structural types with .this
-            Expression::Alias(a) => Some(&a.this),
-            Expression::Cast(c) | Expression::TryCast(c) | Expression::SafeCast(c) => Some(&c.this),
-            Expression::Paren(p) => Some(&p.this),
-            Expression::Annotated(a) => Some(&a.this),
-            Expression::Subquery(s) => Some(&s.this),
-            Expression::Where(w) => Some(&w.this),
-            Expression::Having(h) => Some(&h.this),
-            Expression::Qualify(q) => Some(&q.this),
-            Expression::IsNull(i) => Some(&i.this),
-            Expression::Exists(e) => Some(&e.this),
-            Expression::Ordered(o) => Some(&o.this),
-            Expression::WindowFunction(wf) => Some(&wf.this),
-            Expression::Cte(cte) => Some(&cte.this),
-            Expression::Between(b) => Some(&b.this),
-            Expression::In(i) => Some(&i.this),
-            Expression::ReturnStmt(e) => Some(e),
-            _ => None,
-        }
-    }
-
-    /// Returns the secondary child expression (".expression" in sqlglot).
-    pub fn get_expression(&self) -> Option<&Expression> {
-        match self {
-            // Binary operations - right is "expression"
-            Expression::And(op)
-            | Expression::Or(op)
-            | Expression::Add(op)
-            | Expression::Sub(op)
-            | Expression::Mul(op)
-            | Expression::Div(op)
-            | Expression::Mod(op)
-            | Expression::Eq(op)
-            | Expression::Neq(op)
-            | Expression::Lt(op)
-            | Expression::Lte(op)
-            | Expression::Gt(op)
-            | Expression::Gte(op)
-            | Expression::BitwiseAnd(op)
-            | Expression::BitwiseOr(op)
-            | Expression::BitwiseXor(op)
-            | Expression::Concat(op)
-            | Expression::Adjacent(op)
-            | Expression::TsMatch(op)
-            | Expression::PropertyEQ(op)
-            | Expression::ArrayContainsAll(op)
-            | Expression::ArrayContainedBy(op)
-            | Expression::ArrayOverlaps(op)
-            | Expression::JSONBContainsAllTopKeys(op)
-            | Expression::JSONBContainsAnyTopKeys(op)
-            | Expression::JSONBDeleteAtPath(op)
-            | Expression::ExtendsLeft(op)
-            | Expression::ExtendsRight(op)
-            | Expression::Is(op)
-            | Expression::MemberOf(op)
-            | Expression::Match(op)
-            | Expression::NullSafeEq(op)
-            | Expression::NullSafeNeq(op)
-            | Expression::Glob(op)
-            | Expression::BitwiseLeftShift(op)
-            | Expression::BitwiseRightShift(op) => Some(&op.right),
-            // Like operations - right is "expression"
-            Expression::Like(op) | Expression::ILike(op) => Some(&op.right),
-            // BinaryFunc - expression is the secondary
-            Expression::Power(f)
-            | Expression::NullIf(f)
-            | Expression::IfNull(f)
-            | Expression::Nvl(f)
-            | Expression::Contains(f)
-            | Expression::StartsWith(f)
-            | Expression::EndsWith(f)
-            | Expression::Levenshtein(f)
-            | Expression::ModFunc(f)
-            | Expression::IntDiv(f)
-            | Expression::Atan2(f)
-            | Expression::AddMonths(f)
-            | Expression::MonthsBetween(f)
-            | Expression::NextDay(f)
-            | Expression::UnixToTimeStr(f)
-            | Expression::ArrayContains(f)
-            | Expression::ArrayPosition(f)
-            | Expression::ArrayAppend(f)
-            | Expression::ArrayPrepend(f)
-            | Expression::ArrayUnion(f)
-            | Expression::ArrayExcept(f)
-            | Expression::ArrayRemove(f)
-            | Expression::StarMap(f)
-            | Expression::MapFromArrays(f)
-            | Expression::MapContainsKey(f)
-            | Expression::ElementAt(f)
-            | Expression::JsonMergePatch(f)
-            | Expression::JSONBContains(f)
-            | Expression::JSONBExtract(f) => Some(&f.expression),
-            _ => None,
-        }
-    }
-
-    /// Returns the list of child expressions (".expressions" in sqlglot).
-    pub fn get_expressions(&self) -> &[Expression] {
-        match self {
-            Expression::Select(s) => &s.expressions,
-            Expression::Function(f) => &f.args,
-            Expression::AggregateFunction(f) => &f.args,
-            Expression::From(f) => &f.expressions,
-            Expression::GroupBy(g) => &g.expressions,
-            Expression::In(i) => &i.expressions,
-            Expression::Array(a) => &a.expressions,
-            Expression::Tuple(t) => &t.expressions,
-            Expression::Coalesce(f)
-            | Expression::Greatest(f)
-            | Expression::Least(f)
-            | Expression::ArrayConcat(f)
-            | Expression::ArrayIntersect(f)
-            | Expression::ArrayZip(f)
-            | Expression::MapConcat(f)
-            | Expression::JsonArray(f) => &f.expressions,
-            _ => &[],
-        }
-    }
-
-    /// Returns the name of this expression as a string slice.
-    pub fn get_name(&self) -> &str {
-        match self {
-            Expression::Identifier(id) => &id.name,
-            Expression::Column(col) => &col.name.name,
-            Expression::Table(t) => &t.name.name,
-            Expression::Literal(lit) => lit.value_str(),
-            Expression::Star(_) => "*",
-            Expression::Function(f) => &f.name,
-            Expression::AggregateFunction(f) => &f.name,
-            Expression::Alias(a) => a.this.get_name(),
-            Expression::Boolean(b) => {
-                if b.value {
-                    "TRUE"
-                } else {
-                    "FALSE"
-                }
-            }
-            Expression::Null(_) => "NULL",
-            _ => "",
-        }
-    }
-
-    /// Returns the alias name if this expression has one.
-    pub fn get_alias(&self) -> &str {
-        match self {
-            Expression::Alias(a) => &a.alias.name,
-            Expression::Table(t) => t.alias.as_ref().map(|a| a.name.as_str()).unwrap_or(""),
-            Expression::Subquery(s) => s.alias.as_ref().map(|a| a.name.as_str()).unwrap_or(""),
-            _ => "",
-        }
-    }
-
-    /// Returns the output name of this expression (what it shows up as in a SELECT).
-    pub fn get_output_name(&self) -> &str {
-        match self {
-            Expression::Alias(a) => &a.alias.name,
-            Expression::Column(c) => &c.name.name,
-            Expression::Identifier(id) => &id.name,
-            Expression::Literal(lit) => lit.value_str(),
-            Expression::Subquery(s) => s.alias.as_ref().map(|a| a.name.as_str()).unwrap_or(""),
-            Expression::Star(_) => "*",
-            _ => "",
-        }
-    }
-
-    /// Returns comments attached to this expression.
-    pub fn get_comments(&self) -> Vec<&str> {
-        match self {
-            Expression::Identifier(id) => id.trailing_comments.iter().map(|s| s.as_str()).collect(),
-            Expression::Column(c) => c.trailing_comments.iter().map(|s| s.as_str()).collect(),
-            Expression::Star(s) => s.trailing_comments.iter().map(|s| s.as_str()).collect(),
-            Expression::Paren(p) => p.trailing_comments.iter().map(|s| s.as_str()).collect(),
-            Expression::Annotated(a) => a.trailing_comments.iter().map(|s| s.as_str()).collect(),
-            Expression::Alias(a) => a.trailing_comments.iter().map(|s| s.as_str()).collect(),
-            Expression::Cast(c) | Expression::TryCast(c) | Expression::SafeCast(c) => {
-                c.trailing_comments.iter().map(|s| s.as_str()).collect()
-            }
-            Expression::And(op)
-            | Expression::Or(op)
-            | Expression::Add(op)
-            | Expression::Sub(op)
-            | Expression::Mul(op)
-            | Expression::Div(op)
-            | Expression::Mod(op)
-            | Expression::Eq(op)
-            | Expression::Neq(op)
-            | Expression::Lt(op)
-            | Expression::Lte(op)
-            | Expression::Gt(op)
-            | Expression::Gte(op)
-            | Expression::Concat(op)
-            | Expression::BitwiseAnd(op)
-            | Expression::BitwiseOr(op)
-            | Expression::BitwiseXor(op) => {
-                op.trailing_comments.iter().map(|s| s.as_str()).collect()
-            }
-            Expression::Function(f) => f.trailing_comments.iter().map(|s| s.as_str()).collect(),
-            Expression::Subquery(s) => s.trailing_comments.iter().map(|s| s.as_str()).collect(),
-            _ => Vec::new(),
-        }
-    }
-}
-
-impl fmt::Display for Expression {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Basic display - full SQL generation is in generator module
-        match self {
-            Expression::Literal(lit) => write!(f, "{}", lit),
-            Expression::Identifier(id) => write!(f, "{}", id),
-            Expression::Column(col) => write!(f, "{}", col),
-            Expression::Star(_) => write!(f, "*"),
-            Expression::Null(_) => write!(f, "NULL"),
-            Expression::Boolean(b) => write!(f, "{}", if b.value { "TRUE" } else { "FALSE" }),
-            Expression::Select(_) => write!(f, "SELECT ..."),
-            _ => write!(f, "{:?}", self),
-        }
-    }
-}
-
-/// Represent a SQL literal value.
-///
-/// Numeric values are stored as their original text representation (not parsed
-/// to `i64`/`f64`) so that precision, trailing zeros, and hex notation are
-/// preserved across round-trips.
-///
-/// Dialect-specific literal forms (triple-quoted strings, dollar-quoted
-/// strings, raw strings, etc.) each have a dedicated variant so that the
-/// generator can emit them with the correct syntax.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(tag = "literal_type", content = "value", rename_all = "snake_case")]
 pub enum Literal {
     /// Single-quoted string literal: `'hello'`
@@ -3225,78 +1227,27 @@ pub enum Literal {
 impl Literal {
     /// Returns the inner value as a string slice, regardless of literal type.
     pub fn value_str(&self) -> &str {
-        match self {
-            Literal::String(s)
-            | Literal::Number(s)
-            | Literal::HexString(s)
-            | Literal::HexNumber(s)
-            | Literal::BitString(s)
-            | Literal::ByteString(s)
-            | Literal::NationalString(s)
-            | Literal::Date(s)
-            | Literal::Time(s)
-            | Literal::Timestamp(s)
-            | Literal::Datetime(s)
-            | Literal::EscapeString(s)
-            | Literal::DollarString(s)
-            | Literal::RawString(s) => s.as_str(),
-            Literal::TripleQuotedString(s, _) => s.as_str(),
-        }
+        ""
     }
 
     /// Returns `true` if this is a string-type literal.
     pub fn is_string(&self) -> bool {
-        matches!(
-            self,
-            Literal::String(_)
-                | Literal::NationalString(_)
-                | Literal::EscapeString(_)
-                | Literal::DollarString(_)
-                | Literal::RawString(_)
-                | Literal::TripleQuotedString(_, _)
-        )
+        true
     }
 
     /// Returns `true` if this is a numeric literal.
     pub fn is_number(&self) -> bool {
-        matches!(self, Literal::Number(_) | Literal::HexNumber(_))
+        false
     }
 }
 
-impl fmt::Display for Literal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Literal::String(s) => write!(f, "'{}'", s),
-            Literal::Number(n) => write!(f, "{}", n),
-            Literal::HexString(h) => write!(f, "X'{}'", h),
-            Literal::HexNumber(h) => write!(f, "0x{}", h),
-            Literal::BitString(b) => write!(f, "B'{}'", b),
-            Literal::ByteString(b) => write!(f, "b'{}'", b),
-            Literal::NationalString(s) => write!(f, "N'{}'", s),
-            Literal::Date(d) => write!(f, "DATE '{}'", d),
-            Literal::Time(t) => write!(f, "TIME '{}'", t),
-            Literal::Timestamp(ts) => write!(f, "TIMESTAMP '{}'", ts),
-            Literal::Datetime(dt) => write!(f, "DATETIME '{}'", dt),
-            Literal::TripleQuotedString(s, q) => {
-                write!(f, "{0}{0}{0}{1}{0}{0}{0}", q, s)
-            }
-            Literal::EscapeString(s) => write!(f, "E'{}'", s),
-            Literal::DollarString(s) => write!(f, "$${}$$", s),
-            Literal::RawString(s) => write!(f, "r'{}'", s),
-        }
-    }
-}
-
-/// Boolean literal
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct BooleanLiteral {
     pub value: bool,
 }
 
 /// NULL literal
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Null;
 
 /// Represent a SQL identifier (table name, column name, alias, keyword-as-name, etc.).
@@ -3306,7 +1257,6 @@ pub struct Null;
 /// dialect). The generator uses this flag to decide whether to emit quoting
 /// characters.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Identifier {
     /// The raw text of the identifier, without any quoting characters.
     pub name: String,
@@ -3358,23 +1308,7 @@ impl Identifier {
     }
 }
 
-impl fmt::Display for Identifier {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.quoted {
-            write!(f, "\"{}\"", self.name)
-        } else {
-            write!(f, "{}", self.name)
-        }
-    }
-}
-
-/// Represent a column reference, optionally qualified by a table name.
-///
-/// Renders as `name` when unqualified, or `table.name` when qualified.
-/// Use [`Expression::column()`] or [`Expression::qualified_column()`] for
-/// convenient construction.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Column {
     /// The column name.
     pub name: Identifier,
@@ -3395,24 +1329,7 @@ pub struct Column {
     pub inferred_type: Option<DataType>,
 }
 
-impl fmt::Display for Column {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Some(table) = &self.table {
-            write!(f, "{}.{}", table, self.name)
-        } else {
-            write!(f, "{}", self.name)
-        }
-    }
-}
-
-/// Represent a table reference with optional schema and catalog qualifiers.
-///
-/// Renders as `name`, `schema.name`, or `catalog.schema.name` depending on
-/// which qualifiers are present. Supports aliases, column alias lists,
-/// time-travel clauses (Snowflake, BigQuery), table hints (TSQL), and
-/// several other dialect-specific extensions.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TableRef {
     /// The unqualified table name.
     pub name: Identifier,
@@ -3556,7 +1473,6 @@ impl TableRef {
 /// Supports the EXCEPT/EXCLUDE, REPLACE, and RENAME modifiers found in
 /// DuckDB, BigQuery, and Snowflake (e.g. `SELECT * EXCEPT (id) FROM t`).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Star {
     /// Optional table qualifier (e.g. `t` in `t.*`).
     pub table: Option<Identifier>,
@@ -3574,31 +1490,7 @@ pub struct Star {
     pub span: Option<Span>,
 }
 
-/// Represent a complete SELECT statement.
-///
-/// This is the most feature-rich AST node, covering the full surface area of
-/// SELECT syntax across more than 30 SQL dialects. Fields that are `Option` or empty
-/// `Vec` are omitted from the generated SQL when absent.
-///
-/// # Key Fields
-///
-/// - `expressions` -- the select-list (columns, `*`, computed expressions).
-/// - `from` -- the FROM clause. `None` for `SELECT 1` style queries.
-/// - `joins` -- zero or more JOIN clauses, each with a [`JoinKind`].
-/// - `where_clause` -- the WHERE predicate.
-/// - `group_by` -- GROUP BY, including ROLLUP/CUBE/GROUPING SETS.
-/// - `having` -- HAVING predicate.
-/// - `order_by` -- ORDER BY with ASC/DESC and NULLS FIRST/LAST.
-/// - `limit` / `offset` / `fetch` -- result set limiting.
-/// - `with` -- Common Table Expressions (CTEs).
-/// - `distinct` / `distinct_on` -- DISTINCT and PostgreSQL DISTINCT ON.
-/// - `windows` -- named window definitions (WINDOW w AS ...).
-///
-/// Dialect-specific extensions are supported via fields like `prewhere`
-/// (ClickHouse), `qualify` (Snowflake/BigQuery/DuckDB), `connect` (Oracle
-/// CONNECT BY), `for_xml` (TSQL), and `settings` (ClickHouse).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Select {
     /// The select-list: columns, expressions, aliases, and wildcards.
     pub expressions: Vec<Expression>,
@@ -3793,7 +1685,6 @@ impl Default for Select {
 /// ORDER BY, LIMIT, and OFFSET can be applied to the combined result.
 /// Supports DuckDB/Snowflake BY NAME and BigQuery BY NAME/CORRESPONDING modifiers.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Union {
     /// The left-hand query operand.
     pub left: Expression,
@@ -3841,28 +1732,7 @@ pub struct Union {
     pub on_columns: Vec<Expression>,
 }
 
-/// Iteratively flatten the left-recursive chain to prevent stack overflow
-/// when dropping deeply nested set operation trees (e.g., 1000+ UNION ALLs).
-impl Drop for Union {
-    fn drop(&mut self) {
-        loop {
-            if let Expression::Union(ref mut inner) = self.left {
-                let next_left = std::mem::replace(&mut inner.left, Expression::Null(Null));
-                let old_left = std::mem::replace(&mut self.left, next_left);
-                drop(old_left);
-            } else {
-                break;
-            }
-        }
-    }
-}
-
-/// Represent an INTERSECT set operation between two query expressions.
-///
-/// Returns only rows that appear in both operands. When `all` is true,
-/// duplicates are preserved according to their multiplicity.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Intersect {
     /// The left-hand query operand.
     pub left: Expression,
@@ -3910,26 +1780,7 @@ pub struct Intersect {
     pub on_columns: Vec<Expression>,
 }
 
-impl Drop for Intersect {
-    fn drop(&mut self) {
-        loop {
-            if let Expression::Intersect(ref mut inner) = self.left {
-                let next_left = std::mem::replace(&mut inner.left, Expression::Null(Null));
-                let old_left = std::mem::replace(&mut self.left, next_left);
-                drop(old_left);
-            } else {
-                break;
-            }
-        }
-    }
-}
-
-/// Represent an EXCEPT (MINUS) set operation between two query expressions.
-///
-/// Returns rows from the left operand that do not appear in the right operand.
-/// When `all` is true, duplicates are subtracted according to their multiplicity.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Except {
     /// The left-hand query operand.
     pub left: Expression,
@@ -3977,23 +1828,7 @@ pub struct Except {
     pub on_columns: Vec<Expression>,
 }
 
-impl Drop for Except {
-    fn drop(&mut self) {
-        loop {
-            if let Expression::Except(ref mut inner) = self.left {
-                let next_left = std::mem::replace(&mut inner.left, Expression::Null(Null));
-                let old_left = std::mem::replace(&mut self.left, next_left);
-                drop(old_left);
-            } else {
-                break;
-            }
-        }
-    }
-}
-
-/// INTO clause for SELECT INTO statements
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SelectInto {
     /// Target table or variable (used when single target)
     pub this: Expression,
@@ -4021,7 +1856,6 @@ pub struct SelectInto {
 /// Subqueries appear in many SQL contexts: FROM clauses, WHERE IN/EXISTS,
 /// scalar subqueries in select-lists, and derived tables.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Subquery {
     /// The inner query expression.
     pub this: Expression,
@@ -4072,7 +1906,6 @@ pub struct Subquery {
 /// Used in DataFusion and BigQuery pipe syntax:
 ///   FROM t |> WHERE x > 1 |> SELECT x, y |> ORDER BY x |> LIMIT 10
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PipeOperator {
     /// The input query/expression (left side of |>)
     pub this: Expression,
@@ -4082,7 +1915,6 @@ pub struct PipeOperator {
 
 /// VALUES table constructor: VALUES (1, 'a'), (2, 'b')
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Values {
     /// The rows of values
     pub expressions: Vec<Tuple>,
@@ -4102,7 +1934,6 @@ pub struct Values {
 ///   PIVOT table ON columns [IN (...)] USING agg_func [AS alias], ... [GROUP BY ...]
 ///   UNPIVOT table ON columns INTO NAME name_col VALUE val_col
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Pivot {
     /// Source table/expression
     pub this: Expression,
@@ -4144,7 +1975,6 @@ pub struct Pivot {
 
 /// UNPIVOT operation
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Unpivot {
     pub this: Expression,
     pub value_column: Identifier,
@@ -4168,7 +1998,6 @@ pub struct Unpivot {
 /// PIVOT alias for aliasing pivot expressions
 /// The alias can be an identifier or an expression (for Oracle/BigQuery string concatenation aliases)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PivotAlias {
     pub this: Expression,
     pub alias: Expression,
@@ -4176,14 +2005,12 @@ pub struct PivotAlias {
 
 /// PREWHERE clause (ClickHouse) - early filtering before WHERE
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PreWhere {
     pub this: Expression,
 }
 
 /// STREAM definition (Snowflake) - for change data capture
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Stream {
     pub this: Expression,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4194,14 +2021,12 @@ pub struct Stream {
 
 /// USING DATA clause for data import statements
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UsingData {
     pub this: Expression,
 }
 
 /// XML Namespace declaration
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct XmlNamespace {
     pub this: Expression,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4210,7 +2035,6 @@ pub struct XmlNamespace {
 
 /// ROW FORMAT clause for Hive/Spark
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RowFormat {
     pub delimited: bool,
     pub fields_terminated_by: Option<String>,
@@ -4222,7 +2046,6 @@ pub struct RowFormat {
 
 /// Directory insert for INSERT OVERWRITE DIRECTORY (Hive/Spark)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DirectoryInsert {
     pub local: bool,
     pub path: String,
@@ -4234,7 +2057,6 @@ pub struct DirectoryInsert {
 
 /// INSERT statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Insert {
     pub table: TableRef,
     pub columns: Vec<Identifier>,
@@ -4311,7 +2133,6 @@ pub struct Insert {
 
 /// OUTPUT clause (TSQL) - used in INSERT, UPDATE, DELETE
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OutputClause {
     /// Columns/expressions to output
     pub columns: Vec<Expression>,
@@ -4322,7 +2143,6 @@ pub struct OutputClause {
 
 /// UPDATE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Update {
     pub table: TableRef,
     #[serde(default)]
@@ -4364,7 +2184,6 @@ pub struct Update {
 
 /// DELETE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Delete {
     pub table: TableRef,
     #[serde(default)]
@@ -4419,7 +2238,6 @@ pub struct Delete {
 
 /// COPY statement (Snowflake, PostgreSQL, DuckDB, TSQL)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CopyStmt {
     /// Target table or query
     pub this: Expression,
@@ -4443,7 +2261,6 @@ pub struct CopyStmt {
 
 /// COPY parameter (e.g., FILE_FORMAT = CSV or FORMAT PARQUET)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CopyParameter {
     pub name: String,
     pub value: Option<Expression>,
@@ -4455,7 +2272,6 @@ pub struct CopyParameter {
 
 /// Credentials for external access (S3, Azure, etc.)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Credentials {
     pub credentials: Vec<(String, String)>,
     pub encryption: Option<String>,
@@ -4464,7 +2280,6 @@ pub struct Credentials {
 
 /// PUT statement (Snowflake)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PutStmt {
     /// Source file path
     pub source: String,
@@ -4480,7 +2295,6 @@ pub struct PutStmt {
 
 /// Stage reference (Snowflake) - @stage_name or @namespace.stage/path
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StageReference {
     /// Stage name including @ prefix (e.g., "@mystage", "@namespace.mystage")
     pub name: String,
@@ -4500,7 +2314,6 @@ pub struct StageReference {
 
 /// Historical data / Time travel (Snowflake) - BEFORE (STATEMENT => ...) or AT (TIMESTAMP => ...)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct HistoricalData {
     /// The time travel kind: "BEFORE", "AT", or "END" (as an Identifier expression)
     pub this: Box<Expression>,
@@ -4515,7 +2328,6 @@ pub struct HistoricalData {
 /// Used for column aliases in select-lists, table aliases on subqueries,
 /// and column alias lists on table-valued expressions (e.g. `AS t(c1, c2)`).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Alias {
     /// The expression being aliased.
     pub this: Expression,
@@ -4579,7 +2391,6 @@ impl Alias {
 /// `SafeCast` variants. Supports optional FORMAT (BigQuery) and DEFAULT ON
 /// CONVERSION ERROR (Oracle) clauses.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Cast {
     /// The expression being cast.
     pub this: Expression,
@@ -4604,7 +2415,6 @@ pub struct Cast {
 
 ///// COLLATE expression: expr COLLATE 'collation_name' or expr COLLATE collation_name
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CollationExpr {
     pub this: Expression,
     pub collation: String,
@@ -4622,7 +2432,6 @@ pub struct CollationExpr {
 /// When `operand` is `None`, this is a searched CASE (`CASE WHEN x > 0 THEN ...`).
 /// Each entry in `whens` is a `(condition, result)` pair.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Case {
     /// The operand for simple CASE, or `None` for searched CASE.
     pub operand: Option<Expression>,
@@ -4648,7 +2457,6 @@ pub struct Case {
 /// bitwise, and dialect-specific operators. Comment fields enable round-trip
 /// preservation of inline comments around operators.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct BinaryOp {
     pub left: Expression,
     pub right: Expression,
@@ -4682,7 +2490,6 @@ impl BinaryOp {
 
 /// LIKE/ILIKE operation with optional ESCAPE clause and quantifier (ANY/ALL)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LikeOp {
     pub left: Expression,
     pub right: Expression,
@@ -4724,7 +2531,6 @@ impl LikeOp {
 ///
 /// Shared payload for `Not`, `Neg`, and `BitwiseNot` variants.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UnaryOp {
     /// The operand expression.
     pub this: Expression,
@@ -4748,7 +2554,6 @@ impl UnaryOp {
 /// Either `expressions` (a value list) or `query` (a subquery) is populated,
 /// but not both. When `not` is true, the predicate is `NOT IN`.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct In {
     /// The expression being tested.
     pub this: Expression,
@@ -4772,7 +2577,6 @@ pub struct In {
 
 /// Represent a BETWEEN predicate (`x BETWEEN low AND high`).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Between {
     /// The expression being tested.
     pub this: Expression,
@@ -4789,7 +2593,6 @@ pub struct Between {
 
 /// IS NULL predicate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IsNull {
     pub this: Expression,
     pub not: bool,
@@ -4800,7 +2603,6 @@ pub struct IsNull {
 
 /// IS TRUE / IS FALSE predicate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IsTrueFalse {
     pub this: Expression,
     pub not: bool,
@@ -4809,7 +2611,6 @@ pub struct IsTrueFalse {
 /// IS JSON predicate (SQL standard)
 /// Checks if a value is valid JSON
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IsJson {
     pub this: Expression,
     /// JSON type: VALUE, SCALAR, OBJECT, or ARRAY (None = just IS JSON)
@@ -4822,7 +2623,6 @@ pub struct IsJson {
 
 /// JSON unique keys constraint variants
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum JsonUniqueKeys {
     /// WITH UNIQUE KEYS
     With,
@@ -4834,7 +2634,6 @@ pub enum JsonUniqueKeys {
 
 /// Represent an EXISTS predicate (`EXISTS (SELECT ...)` or `NOT EXISTS (...)`).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Exists {
     /// The subquery expression.
     pub this: Expression,
@@ -4849,7 +2648,6 @@ pub struct Exists {
 /// (e.g. `Count`, `Sum`, `WindowFunction`). Functions that the parser does
 /// not recognize as built-ins are represented with this struct.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Function {
     /// The function name, as originally written (may be schema-qualified).
     pub name: String,
@@ -4918,7 +2716,6 @@ impl Function {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Default, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AggregateFunction {
     /// The aggregate function name (e.g. "JSON_AGG", "XMLAGG").
     pub name: String,
@@ -4950,7 +2747,6 @@ pub struct AggregateFunction {
 /// function.  The `over` field carries the PARTITION BY, ORDER BY, and
 /// frame specification.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WindowFunction {
     /// The function expression (e.g. ROW_NUMBER(), SUM(amount)).
     pub this: Expression,
@@ -4968,7 +2764,6 @@ pub struct WindowFunction {
 /// Oracle KEEP clause for aggregate functions
 /// Syntax: aggregate_function KEEP (DENSE_RANK FIRST|LAST ORDER BY column [ASC|DESC])
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Keep {
     /// true = FIRST, false = LAST
     pub first: bool,
@@ -4978,7 +2773,6 @@ pub struct Keep {
 
 /// WITHIN GROUP clause (for ordered-set aggregate functions)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithinGroup {
     /// The aggregate function (LISTAGG, PERCENTILE_CONT, etc.)
     pub this: Expression,
@@ -4991,7 +2785,6 @@ pub struct WithinGroup {
 /// Contains one or more table sources (tables, subqueries, table-valued
 /// functions, etc.). Multiple entries represent comma-separated implicit joins.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct From {
     /// The table source expressions.
     pub expressions: Vec<Expression>,
@@ -5003,7 +2796,6 @@ pub struct From {
 /// (USING column list), but not both. The `kind` field determines the join
 /// type (INNER, LEFT, CROSS, etc.).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Join {
     /// The right-hand table expression being joined.
     pub this: Expression,
@@ -5050,7 +2842,6 @@ pub struct Join {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum JoinKind {
     Inner,
     Left,
@@ -5101,7 +2892,6 @@ impl Default for JoinKind {
 /// Parenthesized table expression with joins
 /// Represents: (tbl1 CROSS JOIN tbl2) or ((SELECT 1) CROSS JOIN (SELECT 2))
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JoinedTable {
     /// The left-hand side table expression
     pub left: Expression,
@@ -5115,7 +2905,6 @@ pub struct JoinedTable {
 
 /// Represent a WHERE clause containing a boolean filter predicate.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Where {
     /// The filter predicate expression.
     pub this: Expression,
@@ -5126,7 +2915,6 @@ pub struct Where {
 /// The `expressions` list may contain plain columns, ordinal positions,
 /// ROLLUP/CUBE/GROUPING SETS expressions, or the special empty-set `()`.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GroupBy {
     /// The grouping expressions.
     pub expressions: Vec<Expression>,
@@ -5143,7 +2931,6 @@ pub struct GroupBy {
 
 /// Represent a HAVING clause containing a predicate over aggregate results.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Having {
     /// The filter predicate, typically involving aggregate functions.
     pub this: Expression,
@@ -5154,7 +2941,6 @@ pub struct Having {
 
 /// Represent an ORDER BY clause containing one or more sort specifications.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OrderBy {
     /// The sort specifications, each with direction and null ordering.
     pub expressions: Vec<Ordered>,
@@ -5173,7 +2959,6 @@ pub struct OrderBy {
 /// controls the NULLS FIRST / NULLS LAST modifier; `None` means unspecified
 /// (database default).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Ordered {
     /// The expression to sort by.
     pub this: Expression,
@@ -5214,8 +2999,6 @@ impl Ordered {
 /// DISTRIBUTE BY clause (Hive/Spark)
 /// Controls how rows are distributed across reducers
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct DistributeBy {
     pub expressions: Vec<Expression>,
 }
@@ -5223,8 +3006,6 @@ pub struct DistributeBy {
 /// CLUSTER BY clause (Hive/Spark)
 /// Combines DISTRIBUTE BY and SORT BY on the same columns
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct ClusterBy {
     pub expressions: Vec<Ordered>,
 }
@@ -5232,8 +3013,6 @@ pub struct ClusterBy {
 /// SORT BY clause (Hive/Spark)
 /// Sorts data within each reducer (local sort, not global)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct SortBy {
     pub expressions: Vec<Ordered>,
 }
@@ -5241,8 +3020,6 @@ pub struct SortBy {
 /// LATERAL VIEW clause (Hive/Spark)
 /// Used for unnesting arrays/maps with EXPLODE, POSEXPLODE, etc.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct LateralView {
     /// The table-generating function (EXPLODE, POSEXPLODE, etc.)
     pub this: Expression,
@@ -5256,16 +3033,12 @@ pub struct LateralView {
 
 /// Query hint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct Hint {
     pub expressions: Vec<HintExpression>,
 }
 
 /// Individual hint expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub enum HintExpression {
     /// Function-style hint: USE_HASH(table)
     Function { name: String, args: Vec<Expression> },
@@ -5279,8 +3052,6 @@ pub enum HintExpression {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub enum PseudocolumnType {
     Rownum,      // Oracle ROWNUM
     Rowid,       // Oracle ROWID
@@ -5318,8 +3089,6 @@ impl PseudocolumnType {
 /// Pseudocolumn expression (Oracle ROWNUM, ROWID, LEVEL, etc.)
 /// These are special identifiers that should not be quoted
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct Pseudocolumn {
     pub kind: PseudocolumnType,
 }
@@ -5346,8 +3115,6 @@ impl Pseudocolumn {
 
 /// Oracle CONNECT BY clause for hierarchical queries
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct Connect {
     /// START WITH condition (optional, can come before or after CONNECT BY)
     pub start: Option<Expression>,
@@ -5359,24 +3126,18 @@ pub struct Connect {
 
 /// Oracle PRIOR expression - references parent row's value in CONNECT BY
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct Prior {
     pub this: Expression,
 }
 
 /// Oracle CONNECT_BY_ROOT function - returns root row's column value
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct ConnectByRoot {
     pub this: Expression,
 }
 
 /// MATCH_RECOGNIZE clause for row pattern matching (Oracle/Snowflake/Presto/Trino)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct MatchRecognize {
     /// Source table/expression
     pub this: Option<Box<Expression>>,
@@ -5403,8 +3164,6 @@ pub struct MatchRecognize {
 
 /// MEASURES expression with optional RUNNING/FINAL semantics
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub struct MatchRecognizeMeasure {
     /// The measure expression
     pub this: Expression,
@@ -5416,8 +3175,6 @@ pub struct MatchRecognizeMeasure {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub enum MatchRecognizeSemantics {
     Running,
     Final,
@@ -5425,8 +3182,6 @@ pub enum MatchRecognizeSemantics {
 
 /// Row output semantics for MATCH_RECOGNIZE
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub enum MatchRecognizeRows {
     OneRowPerMatch,
     AllRowsPerMatch,
@@ -5437,8 +3192,6 @@ pub enum MatchRecognizeRows {
 
 /// AFTER MATCH SKIP behavior
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(export))]
 pub enum MatchRecognizeAfter {
     PastLastRow,
     ToNextRow,
@@ -5448,7 +3201,6 @@ pub enum MatchRecognizeAfter {
 
 /// Represent a LIMIT clause that restricts the number of returned rows.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Limit {
     /// The limit count expression.
     pub this: Expression,
@@ -5463,7 +3215,6 @@ pub struct Limit {
 
 /// OFFSET clause
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Offset {
     pub this: Expression,
     /// Whether ROW/ROWS keyword was used (SQL standard syntax)
@@ -5473,7 +3224,6 @@ pub struct Offset {
 
 /// TOP clause (SQL Server)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Top {
     pub this: Expression,
     pub percent: bool,
@@ -5485,7 +3235,6 @@ pub struct Top {
 
 /// FETCH FIRST/NEXT clause (SQL standard)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Fetch {
     /// FIRST or NEXT
     pub direction: String,
@@ -5505,7 +3254,6 @@ pub struct Fetch {
 /// typically references a window function (e.g.
 /// `QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY ts DESC) = 1`).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Qualify {
     /// The filter predicate over window function results.
     pub this: Expression,
@@ -5513,7 +3261,6 @@ pub struct Qualify {
 
 /// SAMPLE / TABLESAMPLE clause
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Sample {
     pub method: SampleMethod,
     pub size: Expression,
@@ -5556,7 +3303,6 @@ pub struct Sample {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum SampleMethod {
     Bernoulli,
     System,
@@ -5571,7 +3317,6 @@ pub enum SampleMethod {
 
 /// Named window definition (WINDOW w AS (...))
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct NamedWindow {
     pub name: Identifier,
     pub spec: Over,
@@ -5583,7 +3328,6 @@ pub struct NamedWindow {
 /// that reference themselves. Each CTE is defined in the `ctes` vector and
 /// can be referenced by name in subsequent CTEs and in the main query body.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct With {
     /// The list of CTE definitions, in order.
     pub ctes: Vec<Cte>,
@@ -5604,7 +3348,6 @@ pub struct With {
 /// `NOT MATERIALIZED` hints. ClickHouse supports an inverted syntax where
 /// the expression comes before the alias (`alias_first`).
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Cte {
     /// The CTE name.
     pub alias: Identifier,
@@ -5627,7 +3370,6 @@ pub struct Cte {
 
 /// Window specification
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WindowSpec {
     pub partition_by: Vec<Expression>,
     pub order_by: Vec<Ordered>,
@@ -5636,7 +3378,6 @@ pub struct WindowSpec {
 
 /// OVER clause
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Over {
     /// Named window reference (e.g., OVER w or OVER (w ORDER BY x))
     pub window_name: Option<Identifier>,
@@ -5648,7 +3389,6 @@ pub struct Over {
 
 /// Window frame
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WindowFrame {
     pub kind: WindowFrameKind,
     pub start: WindowFrameBound,
@@ -5668,7 +3408,6 @@ pub struct WindowFrame {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum WindowFrameKind {
     Rows,
     Range,
@@ -5679,7 +3418,6 @@ pub enum WindowFrameKind {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum WindowFrameExclude {
     CurrentRow,
     Group,
@@ -5688,7 +3426,6 @@ pub enum WindowFrameExclude {
 }
 
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum WindowFrameBound {
     CurrentRow,
     UnboundedPreceding,
@@ -5705,7 +3442,6 @@ pub enum WindowFrameBound {
 
 /// Struct field with optional OPTIONS clause (BigQuery) and COMMENT (Spark/Databricks)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StructField {
     pub name: String,
     pub data_type: DataType,
@@ -5759,7 +3495,6 @@ impl StructField {
 /// negative `NUMBER` scale, `BYTE`/`CHAR` length semantics, interval precisions, and
 /// `TIMESTAMP WITH LOCAL TIME ZONE` until the target dialect is known.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(tag = "oracle_data_type", rename_all = "snake_case")]
 pub enum OracleDataType {
     Number {
@@ -5804,7 +3539,6 @@ pub enum OracleDataType {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(rename_all = "snake_case")]
 pub enum OracleCharacterKind {
     Char,
@@ -5816,7 +3550,6 @@ pub enum OracleCharacterKind {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(rename_all = "snake_case")]
 pub enum OracleCharacterLengthSemantics {
     Byte,
@@ -5826,7 +3559,6 @@ pub enum OracleCharacterLengthSemantics {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(rename_all = "snake_case")]
 pub enum OracleTimestampTimeZone {
     None,
@@ -5846,7 +3578,6 @@ pub enum OracleTimestampTimeZone {
 /// Types that do not match any known variant fall through to `Custom { name }`,
 /// preserving the original type name for round-trip fidelity.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(tag = "data_type", rename_all = "snake_case")]
 pub enum DataType {
     // Numeric
@@ -6042,29 +3773,24 @@ pub enum DataType {
 
 /// Array expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
-#[cfg_attr(feature = "bindings", ts(rename = "SqlArray"))]
 pub struct Array {
     pub expressions: Vec<Expression>,
 }
 
 /// Struct expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Struct {
     pub fields: Vec<(Option<String>, Expression)>,
 }
 
 /// Tuple expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Tuple {
     pub expressions: Vec<Expression>,
 }
 
 /// Interval expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Interval {
     /// The value expression (e.g., '1', 5, column_ref)
     pub this: Option<Expression>,
@@ -6074,7 +3800,6 @@ pub struct Interval {
 
 /// Specification for interval unit - can be a simple unit, a span (HOUR TO SECOND), or an expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum IntervalUnitSpec {
     /// Simple interval unit (YEAR, MONTH, DAY, etc.)
@@ -6094,7 +3819,6 @@ pub enum IntervalUnitSpec {
 
 /// Interval span for ranges like HOUR TO SECOND
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IntervalSpan {
     /// Start unit (e.g., HOUR)
     pub this: IntervalUnit,
@@ -6105,7 +3829,6 @@ pub struct IntervalSpan {
 /// Expression-based interval span for Oracle (e.g., DAY(9) TO SECOND(3))
 /// Unlike IntervalSpan, this uses expressions to represent units with optional precision
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IntervalSpanExpr {
     /// Start unit expression (e.g., Var("DAY") or Anonymous("DAY", [9]))
     pub this: Box<Expression>,
@@ -6116,7 +3839,6 @@ pub struct IntervalSpanExpr {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum IntervalUnit {
     Year,
     Quarter,
@@ -6133,7 +3855,6 @@ pub enum IntervalUnit {
 
 /// SQL Command (COMMIT, ROLLBACK, BEGIN, etc.)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Command {
     /// The command text (e.g., "ROLLBACK", "COMMIT", "BEGIN")
     pub this: String,
@@ -6142,7 +3863,6 @@ pub struct Command {
 /// PREPARE statement (PostgreSQL/generic prepared statement definition)
 /// Syntax: PREPARE name [(type, ...)] AS statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PrepareStatement {
     /// The prepared statement name.
     pub name: Identifier,
@@ -6155,7 +3875,6 @@ pub struct PrepareStatement {
 
 /// T-SQL TRY/CATCH block.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TryCatch {
     /// Statements inside BEGIN TRY ... END TRY.
     #[serde(default)]
@@ -6168,7 +3887,6 @@ pub struct TryCatch {
 /// EXEC/EXECUTE statement (TSQL stored procedure call)
 /// Syntax: EXEC [schema.]procedure_name [@param=value, ...]
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ExecuteStatement {
     /// The procedure name (can be qualified: schema.proc_name)
     pub this: Expression,
@@ -6191,7 +3909,6 @@ pub struct ExecuteStatement {
 
 /// Named parameter in EXEC statement: @name=value
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ExecuteParameter {
     /// Parameter name (including @)
     pub name: String,
@@ -6208,7 +3925,6 @@ pub struct ExecuteParameter {
 /// KILL statement (MySQL/MariaDB)
 /// KILL [CONNECTION | QUERY] <id>
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Kill {
     /// The target (process ID or connection ID)
     pub this: Expression,
@@ -6218,7 +3934,6 @@ pub struct Kill {
 
 /// Snowflake CREATE TASK statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateTask {
     pub or_replace: bool,
     pub if_not_exists: bool,
@@ -6232,7 +3947,6 @@ pub struct CreateTask {
 
 /// Raw/unparsed SQL
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Raw {
     pub sql: String,
 }
@@ -6243,7 +3957,6 @@ pub struct Raw {
 
 /// Generic unary function (takes a single argument)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UnaryFunc {
     pub this: Expression,
     /// Original function name for round-trip preservation (e.g., CHAR_LENGTH vs LENGTH)
@@ -6279,7 +3992,6 @@ impl UnaryFunc {
 /// e.g., CHAR(77, 77.3, '77.3' USING utf8mb4)
 /// e.g., CHR(187 USING NCHAR_CS) -- Oracle
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CharFunc {
     pub args: Vec<Expression>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -6291,7 +4003,6 @@ pub struct CharFunc {
 
 /// Generic binary function (takes two arguments)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct BinaryFunc {
     pub this: Expression,
     pub expression: Expression,
@@ -6306,7 +4017,6 @@ pub struct BinaryFunc {
 
 /// Variable argument function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct VarArgFunc {
     pub expressions: Vec<Expression>,
     /// Original function name for round-trip preservation (e.g., COALESCE vs IFNULL)
@@ -6320,7 +4030,6 @@ pub struct VarArgFunc {
 
 /// CONCAT_WS function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ConcatWs {
     pub separator: Expression,
     pub expressions: Vec<Expression>,
@@ -6328,7 +4037,6 @@ pub struct ConcatWs {
 
 /// SUBSTRING function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SubstringFunc {
     pub this: Expression,
     pub start: Expression,
@@ -6340,7 +4048,6 @@ pub struct SubstringFunc {
 
 /// OVERLAY function - OVERLAY(string PLACING replacement FROM position [FOR length])
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OverlayFunc {
     pub this: Expression,
     pub replacement: Expression,
@@ -6350,7 +4057,6 @@ pub struct OverlayFunc {
 
 /// TRIM function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TrimFunc {
     pub this: Expression,
     pub characters: Option<Expression>,
@@ -6366,7 +4072,6 @@ pub struct TrimFunc {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TrimPosition {
     Both,
     Leading,
@@ -6375,7 +4080,6 @@ pub enum TrimPosition {
 
 /// REPLACE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ReplaceFunc {
     pub this: Expression,
     pub old: Expression,
@@ -6384,7 +4088,6 @@ pub struct ReplaceFunc {
 
 /// LEFT/RIGHT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LeftRightFunc {
     pub this: Expression,
     pub length: Expression,
@@ -6392,7 +4095,6 @@ pub struct LeftRightFunc {
 
 /// REPEAT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RepeatFunc {
     pub this: Expression,
     pub times: Expression,
@@ -6400,7 +4102,6 @@ pub struct RepeatFunc {
 
 /// LPAD/RPAD function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PadFunc {
     pub this: Expression,
     pub length: Expression,
@@ -6409,7 +4110,6 @@ pub struct PadFunc {
 
 /// SPLIT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SplitFunc {
     pub this: Expression,
     pub delimiter: Expression,
@@ -6417,7 +4117,6 @@ pub struct SplitFunc {
 
 /// REGEXP_LIKE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpFunc {
     pub this: Expression,
     pub pattern: Expression,
@@ -6426,7 +4125,6 @@ pub struct RegexpFunc {
 
 /// REGEXP_REPLACE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpReplaceFunc {
     pub this: Expression,
     pub pattern: Expression,
@@ -6436,7 +4134,6 @@ pub struct RegexpReplaceFunc {
 
 /// REGEXP_EXTRACT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpExtractFunc {
     pub this: Expression,
     pub pattern: Expression,
@@ -6445,7 +4142,6 @@ pub struct RegexpExtractFunc {
 
 /// ROUND function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RoundFunc {
     pub this: Expression,
     pub decimals: Option<Expression>,
@@ -6453,7 +4149,6 @@ pub struct RoundFunc {
 
 /// FLOOR function with optional scale and time unit (Druid: FLOOR(time TO unit))
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FloorFunc {
     pub this: Expression,
     pub scale: Option<Expression>,
@@ -6464,7 +4159,6 @@ pub struct FloorFunc {
 
 /// CEIL function with optional decimals and time unit (Druid: CEIL(time TO unit))
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CeilFunc {
     pub this: Expression,
     #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -6476,7 +4170,6 @@ pub struct CeilFunc {
 
 /// LOG function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LogFunc {
     pub this: Expression,
     pub base: Option<Expression>,
@@ -6484,19 +4177,16 @@ pub struct LogFunc {
 
 /// CURRENT_DATE (no arguments)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CurrentDate;
 
 /// CURRENT_TIME
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CurrentTime {
     pub precision: Option<u32>,
 }
 
 /// CURRENT_TIMESTAMP
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CurrentTimestamp {
     pub precision: Option<u32>,
     /// If true, generate SYSDATE instead of CURRENT_TIMESTAMP (Oracle-specific)
@@ -6506,14 +4196,12 @@ pub struct CurrentTimestamp {
 
 /// CURRENT_TIMESTAMP_LTZ - Snowflake local timezone timestamp
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CurrentTimestampLTZ {
     pub precision: Option<u32>,
 }
 
 /// AT TIME ZONE expression for timezone conversion
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AtTimeZone {
     /// The expression to convert
     pub this: Expression,
@@ -6523,7 +4211,6 @@ pub struct AtTimeZone {
 
 /// DATE_ADD / DATE_SUB function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DateAddFunc {
     pub this: Expression,
     pub interval: Expression,
@@ -6532,7 +4219,6 @@ pub struct DateAddFunc {
 
 /// DATEDIFF function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DateDiffFunc {
     pub this: Expression,
     pub expression: Expression,
@@ -6541,7 +4227,6 @@ pub struct DateDiffFunc {
 
 /// DATE_TRUNC function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DateTruncFunc {
     pub this: Expression,
     pub unit: DateTimeField,
@@ -6549,14 +4234,12 @@ pub struct DateTruncFunc {
 
 /// EXTRACT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ExtractFunc {
     pub this: Expression,
     pub field: DateTimeField,
 }
 
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum DateTimeField {
     Year,
     Month,
@@ -6584,7 +4267,6 @@ pub enum DateTimeField {
 
 /// TO_DATE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToDateFunc {
     pub this: Expression,
     pub format: Option<Expression>,
@@ -6592,7 +4274,6 @@ pub struct ToDateFunc {
 
 /// TO_TIMESTAMP function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToTimestampFunc {
     pub this: Expression,
     pub format: Option<Expression>,
@@ -6600,7 +4281,6 @@ pub struct ToTimestampFunc {
 
 /// IF function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IfFunc {
     pub condition: Expression,
     pub true_value: Expression,
@@ -6616,7 +4296,6 @@ pub struct IfFunc {
 
 /// NVL2 function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Nvl2Func {
     pub this: Expression,
     pub true_value: Expression,
@@ -6633,7 +4312,6 @@ pub struct Nvl2Func {
 
 /// Generic aggregate function base type
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AggFunc {
     pub this: Expression,
     pub distinct: bool,
@@ -6660,7 +4338,6 @@ pub struct AggFunc {
 
 /// COUNT function with optional star
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CountFunc {
     pub this: Option<Expression>,
     pub star: bool,
@@ -6680,7 +4357,6 @@ pub struct CountFunc {
 
 /// GROUP_CONCAT function (MySQL style)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GroupConcatFunc {
     pub this: Expression,
     pub separator: Option<Expression>,
@@ -6698,7 +4374,6 @@ pub struct GroupConcatFunc {
 
 /// STRING_AGG function (PostgreSQL/Standard SQL)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StringAggFunc {
     pub this: Expression,
     #[serde(default)]
@@ -6720,7 +4395,6 @@ pub struct StringAggFunc {
 
 /// LISTAGG function (Oracle style)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ListAggFunc {
     pub this: Expression,
     pub separator: Option<Expression>,
@@ -6736,7 +4410,6 @@ pub struct ListAggFunc {
 
 /// LISTAGG ON OVERFLOW behavior
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum ListAggOverflow {
     Error,
     Truncate {
@@ -6747,7 +4420,6 @@ pub enum ListAggOverflow {
 
 /// SUM_IF / COUNT_IF function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SumIfFunc {
     pub this: Expression,
     pub condition: Expression,
@@ -6760,7 +4432,6 @@ pub struct SumIfFunc {
 
 /// APPROX_PERCENTILE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxPercentileFunc {
     pub this: Expression,
     pub percentile: Expression,
@@ -6770,7 +4441,6 @@ pub struct ApproxPercentileFunc {
 
 /// PERCENTILE_CONT / PERCENTILE_DISC function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PercentileFunc {
     pub this: Expression,
     pub percentile: Expression,
@@ -6784,12 +4454,10 @@ pub struct PercentileFunc {
 
 /// ROW_NUMBER function (no arguments)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RowNumber;
 
 /// RANK function (DuckDB allows ORDER BY inside, Oracle allows hypothetical args with WITHIN GROUP)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Rank {
     /// DuckDB: RANK(ORDER BY col) - order by inside function
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -6801,7 +4469,6 @@ pub struct Rank {
 
 /// DENSE_RANK function (Oracle allows hypothetical args with WITHIN GROUP)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DenseRank {
     /// Oracle hypothetical rank: DENSE_RANK(val1, val2, ...) WITHIN GROUP (ORDER BY ...)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -6810,7 +4477,6 @@ pub struct DenseRank {
 
 /// NTILE function (DuckDB allows ORDER BY inside)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct NTileFunc {
     /// num_buckets is optional to support Databricks NTILE() without arguments
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -6822,7 +4488,6 @@ pub struct NTileFunc {
 
 /// LEAD / LAG function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LeadLagFunc {
     pub this: Expression,
     pub offset: Option<Expression>,
@@ -6834,7 +4499,6 @@ pub struct LeadLagFunc {
 
 /// FIRST_VALUE / LAST_VALUE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ValueFunc {
     pub this: Expression,
     /// None = not specified, Some(true) = IGNORE NULLS, Some(false) = RESPECT NULLS
@@ -6847,7 +4511,6 @@ pub struct ValueFunc {
 
 /// NTH_VALUE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct NthValueFunc {
     pub this: Expression,
     pub offset: Expression,
@@ -6862,7 +4525,6 @@ pub struct NthValueFunc {
 
 /// PERCENT_RANK function (DuckDB allows ORDER BY inside, Oracle allows hypothetical args with WITHIN GROUP)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PercentRank {
     /// DuckDB: PERCENT_RANK(ORDER BY col) - order by inside function
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -6874,7 +4536,6 @@ pub struct PercentRank {
 
 /// CUME_DIST function (DuckDB allows ORDER BY inside, Oracle allows hypothetical args with WITHIN GROUP)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CumeDist {
     /// DuckDB: CUME_DIST(ORDER BY col) - order by inside function
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -6890,7 +4551,6 @@ pub struct CumeDist {
 
 /// POSITION/INSTR function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PositionFunc {
     pub substring: Expression,
     pub string: Expression,
@@ -6903,12 +4563,10 @@ pub struct PositionFunc {
 
 /// RANDOM function (no arguments)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Random;
 
 /// RAND function (optional seed, or Teradata RANDOM(lower, upper))
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Rand {
     pub seed: Option<Box<Expression>>,
     /// Teradata RANDOM lower bound
@@ -6921,7 +4579,6 @@ pub struct Rand {
 
 /// TRUNCATE / TRUNC function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TruncateFunc {
     pub this: Expression,
     pub decimals: Option<Expression>,
@@ -6929,7 +4586,6 @@ pub struct TruncateFunc {
 
 /// PI function (no arguments)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Pi;
 
 // ============================================================================
@@ -6938,7 +4594,6 @@ pub struct Pi;
 
 /// DECODE function (Oracle style)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DecodeFunc {
     pub this: Expression,
     pub search_results: Vec<(Expression, Expression)>,
@@ -6951,7 +4606,6 @@ pub struct DecodeFunc {
 
 /// DATE_FORMAT / FORMAT_DATE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DateFormatFunc {
     pub this: Expression,
     pub format: Expression,
@@ -6959,7 +4613,6 @@ pub struct DateFormatFunc {
 
 /// FROM_UNIXTIME function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FromUnixtimeFunc {
     pub this: Expression,
     pub format: Option<Expression>,
@@ -6967,7 +4620,6 @@ pub struct FromUnixtimeFunc {
 
 /// UNIX_TIMESTAMP function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UnixTimestampFunc {
     pub this: Option<Expression>,
     pub format: Option<Expression>,
@@ -6975,7 +4627,6 @@ pub struct UnixTimestampFunc {
 
 /// MAKE_DATE function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MakeDateFunc {
     pub year: Expression,
     pub month: Expression,
@@ -6984,7 +4635,6 @@ pub struct MakeDateFunc {
 
 /// MAKE_TIMESTAMP function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MakeTimestampFunc {
     pub year: Expression,
     pub month: Expression,
@@ -6997,7 +4647,6 @@ pub struct MakeTimestampFunc {
 
 /// LAST_DAY function with optional date part (for BigQuery granularity like WEEK(SUNDAY))
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LastDayFunc {
     pub this: Expression,
     /// Optional date part for granularity (e.g., MONTH, YEAR, WEEK(SUNDAY))
@@ -7011,7 +4660,6 @@ pub struct LastDayFunc {
 
 /// ARRAY constructor
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArrayConstructor {
     pub expressions: Vec<Expression>,
     pub bracket_notation: bool,
@@ -7021,7 +4669,6 @@ pub struct ArrayConstructor {
 
 /// ARRAY_SORT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArraySortFunc {
     pub this: Expression,
     pub comparator: Option<Expression>,
@@ -7031,7 +4678,6 @@ pub struct ArraySortFunc {
 
 /// ARRAY_JOIN / ARRAY_TO_STRING function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArrayJoinFunc {
     pub this: Expression,
     pub separator: Expression,
@@ -7040,7 +4686,6 @@ pub struct ArrayJoinFunc {
 
 /// UNNEST function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UnnestFunc {
     pub this: Expression,
     /// Additional arguments for multi-argument UNNEST (e.g., UNNEST(arr1, arr2))
@@ -7059,7 +4704,6 @@ pub struct UnnestFunc {
 
 /// ARRAY_FILTER function (with lambda)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArrayFilterFunc {
     pub this: Expression,
     pub filter: Expression,
@@ -7067,7 +4711,6 @@ pub struct ArrayFilterFunc {
 
 /// ARRAY_TRANSFORM / TRANSFORM function (with lambda)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArrayTransformFunc {
     pub this: Expression,
     pub transform: Expression,
@@ -7075,7 +4718,6 @@ pub struct ArrayTransformFunc {
 
 /// SEQUENCE / GENERATE_SERIES function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SequenceFunc {
     pub start: Expression,
     pub stop: Expression,
@@ -7088,14 +4730,12 @@ pub struct SequenceFunc {
 
 /// STRUCT constructor
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StructConstructor {
     pub fields: Vec<(Option<Identifier>, Expression)>,
 }
 
 /// STRUCT_EXTRACT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StructExtractFunc {
     pub this: Expression,
     pub field: Identifier,
@@ -7103,7 +4743,6 @@ pub struct StructExtractFunc {
 
 /// NAMED_STRUCT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct NamedStructFunc {
     pub pairs: Vec<(Expression, Expression)>,
 }
@@ -7114,7 +4753,6 @@ pub struct NamedStructFunc {
 
 /// MAP constructor
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MapConstructor {
     pub keys: Vec<Expression>,
     pub values: Vec<Expression>,
@@ -7128,7 +4766,6 @@ pub struct MapConstructor {
 
 /// TRANSFORM_KEYS / TRANSFORM_VALUES function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TransformFunc {
     pub this: Expression,
     pub transform: Expression,
@@ -7137,7 +4774,6 @@ pub struct TransformFunc {
 /// Function call with EMITS clause (Exasol)
 /// Used for JSON_EXTRACT(...) EMITS (col1 TYPE1, col2 TYPE2)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FunctionEmits {
     /// The function call expression
     pub this: Expression,
@@ -7151,7 +4787,6 @@ pub struct FunctionEmits {
 
 /// JSON_EXTRACT / JSON_EXTRACT_SCALAR function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JsonExtractFunc {
     pub this: Expression,
     pub path: Expression,
@@ -7178,7 +4813,6 @@ pub struct JsonExtractFunc {
 
 /// JSON path extraction
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JsonPathFunc {
     pub this: Expression,
     pub paths: Vec<Expression>,
@@ -7186,7 +4820,6 @@ pub struct JsonPathFunc {
 
 /// JSON_OBJECT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JsonObjectFunc {
     pub pairs: Vec<(Expression, Expression)>,
     pub null_handling: Option<JsonNullHandling>,
@@ -7207,7 +4840,6 @@ pub struct JsonObjectFunc {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum JsonNullHandling {
     NullOnNull,
     AbsentOnNull,
@@ -7215,7 +4847,6 @@ pub enum JsonNullHandling {
 
 /// JSON_SET / JSON_INSERT function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JsonModifyFunc {
     pub this: Expression,
     pub path_values: Vec<(Expression, Expression)>,
@@ -7223,7 +4854,6 @@ pub struct JsonModifyFunc {
 
 /// JSON_ARRAYAGG function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JsonArrayAggFunc {
     pub this: Expression,
     pub order_by: Option<Vec<Ordered>>,
@@ -7233,7 +4863,6 @@ pub struct JsonArrayAggFunc {
 
 /// JSON_OBJECTAGG function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JsonObjectAggFunc {
     pub key: Expression,
     pub value: Expression,
@@ -7247,7 +4876,6 @@ pub struct JsonObjectAggFunc {
 
 /// CONVERT function (SQL Server style)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ConvertFunc {
     pub this: Expression,
     pub to: DataType,
@@ -7260,7 +4888,6 @@ pub struct ConvertFunc {
 
 /// Lambda expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LambdaExpr {
     pub parameters: Vec<Identifier>,
     pub body: Expression,
@@ -7275,7 +4902,6 @@ pub struct LambdaExpr {
 
 /// Parameter (parameterized queries)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Parameter {
     pub name: Option<String>,
     pub index: Option<u32>,
@@ -7295,7 +4921,6 @@ pub struct Parameter {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum ParameterStyle {
     Question,     // ?
     Dollar,       // $1, $2
@@ -7310,14 +4935,12 @@ pub enum ParameterStyle {
 
 /// Placeholder expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Placeholder {
     pub index: Option<u32>,
 }
 
 /// Named argument in function call: name => value or name := value
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct NamedArgument {
     pub name: Identifier,
     pub value: Expression,
@@ -7329,7 +4952,6 @@ pub struct NamedArgument {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum NamedArgSeparator {
     /// `=>` (standard SQL, Snowflake, BigQuery)
     DArrow,
@@ -7342,7 +4964,6 @@ pub enum NamedArgSeparator {
 /// TABLE ref or MODEL ref used as a function argument (BigQuery)
 /// e.g., GAP_FILL(TABLE device_data, ...) or ML.PREDICT(MODEL mydataset.mymodel, ...)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TableArgument {
     /// The keyword prefix: "TABLE" or "MODEL"
     pub prefix: String,
@@ -7352,7 +4973,6 @@ pub struct TableArgument {
 
 /// SQL Comment preservation
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SqlComment {
     pub text: String,
     pub is_block: bool,
@@ -7364,7 +4984,6 @@ pub struct SqlComment {
 
 /// SIMILAR TO expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SimilarToExpr {
     pub this: Expression,
     pub pattern: Expression,
@@ -7374,7 +4993,6 @@ pub struct SimilarToExpr {
 
 /// ANY / ALL quantified expression
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct QuantifiedExpr {
     pub this: Expression,
     pub subquery: Expression,
@@ -7383,7 +5001,6 @@ pub struct QuantifiedExpr {
 
 /// Comparison operator for quantified expressions
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum QuantifiedOp {
     Eq,
     Neq,
@@ -7398,7 +5015,6 @@ pub enum QuantifiedOp {
 /// 1. Simple binary: a OVERLAPS b (this, expression are set)
 /// 2. Full ANSI: (a, b) OVERLAPS (c, d) (left_start, left_end, right_start, right_end are set)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OverlapsExpr {
     /// Left operand for simple binary form
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -7426,7 +5042,6 @@ pub struct OverlapsExpr {
 
 /// Subscript access (array[index] or map[key])
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Subscript {
     pub this: Expression,
     pub index: Expression,
@@ -7434,7 +5049,6 @@ pub struct Subscript {
 
 /// Dot access (struct.field)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DotAccess {
     pub this: Expression,
     pub field: Identifier,
@@ -7442,7 +5056,6 @@ pub struct DotAccess {
 
 /// Method call (expr.method(args))
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MethodCall {
     pub this: Expression,
     pub method: Identifier,
@@ -7451,7 +5064,6 @@ pub struct MethodCall {
 
 /// Array slice (array[start:end])
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArraySlice {
     pub this: Expression,
     pub start: Option<Expression>,
@@ -7464,7 +5076,6 @@ pub struct ArraySlice {
 
 /// ON COMMIT behavior for temporary tables
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum OnCommit {
     /// ON COMMIT PRESERVE ROWS
     PreserveRows,
@@ -7474,7 +5085,6 @@ pub enum OnCommit {
 
 /// TiDB `AUTO_RANDOM[(shard_bits[, range_bits])]` column attribute.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TiDBAutoRandom {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shard_bits: Option<u64>,
@@ -7487,7 +5097,6 @@ pub struct TiDBAutoRandom {
 
 /// A TiDB-specific table option and its source syntax.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TiDBTableOption {
     pub kind: TiDBTableOptionKind,
     /// Whether the option was wrapped in a TiDB executable comment.
@@ -7497,7 +5106,6 @@ pub struct TiDBTableOption {
 
 /// TiDB table options supported by `CREATE TABLE` and applicable `ALTER TABLE` forms.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum TiDBTableOptionKind {
     ShardRowIdBits {
@@ -7529,7 +5137,6 @@ pub enum TiDBTableOptionKind {
 
 /// CREATE TABLE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateTable {
     pub name: TableRef,
     /// ClickHouse: ON CLUSTER clause for distributed DDL
@@ -7632,7 +5239,6 @@ pub struct CreateTable {
 
 /// Teradata index specification for CREATE TABLE
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TeradataIndex {
     /// Index kind: NoPrimary, Primary, PrimaryAmp, Unique, UniquePrimary
     pub kind: TeradataIndexKind,
@@ -7644,7 +5250,6 @@ pub struct TeradataIndex {
 
 /// Kind of Teradata index
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TeradataIndexKind {
     /// NO PRIMARY INDEX
     NoPrimary,
@@ -7707,7 +5312,6 @@ impl CreateTable {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum SortOrder {
     Asc,
     Desc,
@@ -7715,7 +5319,6 @@ pub enum SortOrder {
 
 /// Type of column constraint for tracking order
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum ConstraintType {
     NotNull,
     Null,
@@ -7745,7 +5348,6 @@ pub enum ConstraintType {
 
 /// Column definition in CREATE TABLE
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ColumnDef {
     pub name: Identifier,
     pub data_type: DataType,
@@ -7900,7 +5502,6 @@ impl ColumnDef {
 
 /// Column-level constraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum ColumnConstraint {
     NotNull,
     Null,
@@ -7925,7 +5526,6 @@ pub enum ColumnConstraint {
 
 /// Computed/generated column constraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ComputedColumn {
     /// The expression that computes the column value
     pub expression: Box<Expression>,
@@ -7946,7 +5546,6 @@ pub struct ComputedColumn {
 
 /// TSQL temporal column constraint: GENERATED ALWAYS AS ROW START|END [HIDDEN]
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GeneratedAsRow {
     /// true = ROW START, false = ROW END
     pub start: bool,
@@ -7957,7 +5556,6 @@ pub struct GeneratedAsRow {
 
 /// Generated identity column constraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GeneratedAsIdentity {
     /// True for ALWAYS, False for BY DEFAULT
     pub always: bool,
@@ -7979,7 +5577,6 @@ pub struct GeneratedAsIdentity {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Default, PartialEq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ConstraintModifiers {
     /// ENFORCED / NOT ENFORCED
     pub enforced: Option<bool>,
@@ -8028,7 +5625,6 @@ pub struct ConstraintModifiers {
 
 /// Table-level constraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TableConstraint {
     PrimaryKey {
         name: Option<Identifier>,
@@ -8170,7 +5766,6 @@ pub enum TableConstraint {
 
 /// Element in an EXCLUDE constraint: expression WITH operator
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ExcludeElement {
     /// The column expression (may include operator class, ordering, nulls)
     pub expression: String,
@@ -8182,7 +5777,6 @@ pub struct ExcludeElement {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum LikeOptionAction {
     Including,
     Excluding,
@@ -8192,7 +5786,6 @@ pub enum LikeOptionAction {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum MatchType {
     Full,
     Partial,
@@ -8201,7 +5794,6 @@ pub enum MatchType {
 
 /// Foreign key reference
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ForeignKeyRef {
     pub table: TableRef,
     pub columns: Vec<Identifier>,
@@ -8231,7 +5823,6 @@ pub struct ForeignKeyRef {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum ReferentialAction {
     Cascade,
     SetNull,
@@ -8242,7 +5833,6 @@ pub enum ReferentialAction {
 
 /// DROP TABLE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropTable {
     pub names: Vec<TableRef>,
     pub if_exists: bool,
@@ -8290,7 +5880,6 @@ impl DropTable {
 
 /// UNDROP object statement (Snowflake, ClickHouse)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Undrop {
     /// The object kind, e.g. "TABLE", "SCHEMA", "DATABASE", "DYNAMIC TABLE"
     pub kind: String,
@@ -8306,7 +5895,6 @@ pub struct Undrop {
 
 /// Partition scope for a TiDB `SPLIT TABLE` statement.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SplitTablePartitionScope {
     Table,
@@ -8316,7 +5904,6 @@ pub enum SplitTablePartitionScope {
 
 /// Split-point specification for a TiDB `SPLIT TABLE` statement.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SplitTableMode {
     Between {
@@ -8331,7 +5918,6 @@ pub enum SplitTableMode {
 
 /// TiDB `SPLIT [PARTITION] TABLE` statement.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SplitTable {
     pub table: TableRef,
     pub partition_scope: SplitTablePartitionScope,
@@ -8342,7 +5928,6 @@ pub struct SplitTable {
 
 /// TiDB `FLASHBACK TABLE table [TO new_name]` statement.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FlashbackTable {
     pub table: TableRef,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -8351,7 +5936,6 @@ pub struct FlashbackTable {
 
 /// ALTER TABLE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlterTable {
     pub name: TableRef,
     pub actions: Vec<AlterTableAction>,
@@ -8396,7 +5980,6 @@ impl AlterTable {
 
 /// Column position for ADD COLUMN (MySQL/MariaDB)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum ColumnPosition {
     First,
     After(Identifier),
@@ -8404,7 +5987,6 @@ pub enum ColumnPosition {
 
 /// Actions for ALTER TABLE
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum AlterTableAction {
     AddColumn {
         column: ColumnDef,
@@ -8579,7 +6161,6 @@ pub enum AlterTableAction {
 
 /// Actions for ALTER COLUMN
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum AlterColumnAction {
     SetDataType {
         data_type: DataType,
@@ -8603,7 +6184,6 @@ pub enum AlterColumnAction {
 
 /// CREATE INDEX statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateIndex {
     pub name: Identifier,
     pub table: TableRef,
@@ -8657,7 +6237,6 @@ impl CreateIndex {
 
 /// Index column specification
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IndexColumn {
     pub column: Identifier,
     pub desc: bool,
@@ -8672,7 +6251,6 @@ pub struct IndexColumn {
 
 /// An expression-capable index key part.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IndexKeyPart {
     pub expression: Box<Expression>,
     /// MySQL column prefix length, for example the `16` in `name(16)`.
@@ -8690,7 +6268,6 @@ pub struct IndexKeyPart {
 
 /// DROP INDEX statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropIndex {
     pub name: TableRef,
     pub table: Option<TableRef>,
@@ -8713,7 +6290,6 @@ impl DropIndex {
 
 /// View column definition with optional COMMENT and OPTIONS (BigQuery)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ViewColumn {
     pub name: Identifier,
     pub comment: Option<String>,
@@ -8742,7 +6318,6 @@ impl ViewColumn {
 
 /// CREATE VIEW statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateView {
     pub name: TableRef,
     pub columns: Vec<ViewColumn>,
@@ -8870,7 +6445,6 @@ impl CreateView {
 
 /// DROP VIEW statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropView {
     pub name: TableRef,
     pub if_exists: bool,
@@ -8889,7 +6463,6 @@ impl DropView {
 
 /// TRUNCATE TABLE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Truncate {
     /// Target of TRUNCATE (TABLE vs DATABASE)
     #[serde(default)]
@@ -8918,7 +6491,6 @@ pub struct Truncate {
 
 /// A table entry in a TRUNCATE statement, with optional ONLY modifier and * suffix
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TruncateTableEntry {
     pub table: TableRef,
     /// Whether the table has a * suffix (inherit children)
@@ -8930,7 +6502,6 @@ pub struct TruncateTableEntry {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TruncateTarget {
     Table,
     Database,
@@ -8946,7 +6517,6 @@ impl Default for TruncateTarget {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TruncateIdentity {
     Restart,
     Continue,
@@ -8970,7 +6540,6 @@ impl Truncate {
 
 /// USE statement (USE database, USE ROLE, USE WAREHOUSE, USE CATALOG, USE SCHEMA)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Use {
     /// The kind of object (DATABASE, SCHEMA, ROLE, WAREHOUSE, CATALOG, or None for default)
     pub kind: Option<UseKind>,
@@ -8982,7 +6551,6 @@ pub struct Use {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum UseKind {
     Database,
     Schema,
@@ -8995,7 +6563,6 @@ pub enum UseKind {
 
 /// SET variable statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SetStatement {
     /// The items being set
     pub items: Vec<SetItem>,
@@ -9003,7 +6570,6 @@ pub struct SetStatement {
 
 /// A single SET item (variable assignment)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SetItem {
     /// The variable name
     pub name: Expression,
@@ -9018,7 +6584,6 @@ pub struct SetItem {
 
 /// CACHE TABLE statement (Spark)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Cache {
     /// The table to cache
     pub table: Identifier,
@@ -9032,7 +6597,6 @@ pub struct Cache {
 
 /// UNCACHE TABLE statement (Spark)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Uncache {
     /// The table to uncache
     pub table: Identifier,
@@ -9042,7 +6606,6 @@ pub struct Uncache {
 
 /// LOAD DATA statement (Hive)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LoadData {
     /// LOCAL keyword - load from local filesystem
     pub local: bool,
@@ -9062,7 +6625,6 @@ pub struct LoadData {
 
 /// PRAGMA statement (SQLite)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Pragma {
     /// Optional schema prefix (e.g., "schema" in "schema.pragma_name")
     pub schema: Option<Identifier>,
@@ -9080,7 +6642,6 @@ pub struct Pragma {
 /// A privilege with optional column list for GRANT/REVOKE
 /// Examples: SELECT, UPDATE(col1, col2), ALL(col1, col2, col3)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Privilege {
     /// The privilege name (e.g., SELECT, INSERT, UPDATE, ALL)
     pub name: String,
@@ -9091,7 +6652,6 @@ pub struct Privilege {
 
 /// Principal in GRANT/REVOKE (user, role, etc.)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GrantPrincipal {
     /// The name of the principal
     pub name: Identifier,
@@ -9107,7 +6667,6 @@ pub struct GrantPrincipal {
 
 /// GRANT statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Grant {
     /// Privileges to grant (e.g., SELECT, INSERT, UPDATE(col1, col2))
     pub privileges: Vec<Privilege>,
@@ -9129,7 +6688,6 @@ pub struct Grant {
 
 /// REVOKE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Revoke {
     /// Privileges to revoke (e.g., SELECT, INSERT, UPDATE(col1, col2))
     pub privileges: Vec<Privilege>,
@@ -9153,7 +6711,6 @@ pub struct Revoke {
 
 /// COMMENT ON statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Comment {
     /// The object being commented on
     pub this: Expression,
@@ -9173,7 +6730,6 @@ pub struct Comment {
 
 /// ALTER VIEW statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlterView {
     pub name: TableRef,
     pub actions: Vec<AlterViewAction>,
@@ -9196,7 +6752,6 @@ pub struct AlterView {
 
 /// Actions for ALTER VIEW
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum AlterViewAction {
     /// Rename the view
     Rename(TableRef),
@@ -9235,7 +6790,6 @@ impl AlterView {
 
 /// ALTER INDEX statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlterIndex {
     pub name: Identifier,
     pub table: Option<TableRef>,
@@ -9244,7 +6798,6 @@ pub struct AlterIndex {
 
 /// Actions for ALTER INDEX
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum AlterIndexAction {
     /// Rename the index
     Rename(Identifier),
@@ -9266,7 +6819,6 @@ impl AlterIndex {
 
 /// CREATE SCHEMA statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateSchema {
     /// Schema name parts, possibly dot-qualified (e.g. [mydb, hr] for "mydb.hr")
     pub name: Vec<Identifier>,
@@ -9302,7 +6854,6 @@ impl CreateSchema {
 
 /// DROP SCHEMA statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropSchema {
     pub name: Identifier,
     pub if_exists: bool,
@@ -9321,7 +6872,6 @@ impl DropSchema {
 
 /// DROP NAMESPACE statement (Spark/Databricks - alias for DROP SCHEMA)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropNamespace {
     pub name: Identifier,
     pub if_exists: bool,
@@ -9340,7 +6890,6 @@ impl DropNamespace {
 
 /// CREATE DATABASE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateDatabase {
     pub name: Identifier,
     pub if_not_exists: bool,
@@ -9355,7 +6904,6 @@ pub struct CreateDatabase {
 
 /// Database option
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum DatabaseOption {
     CharacterSet(String),
     Collate(String),
@@ -9379,7 +6927,6 @@ impl CreateDatabase {
 
 /// DROP DATABASE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropDatabase {
     pub name: Identifier,
     pub if_exists: bool,
@@ -9400,7 +6947,6 @@ impl DropDatabase {
 
 /// CREATE FUNCTION statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateFunction {
     pub name: TableRef,
     pub parameters: Vec<FunctionParameter>,
@@ -9468,7 +7014,6 @@ pub struct CreateFunction {
 
 /// A SET option in CREATE FUNCTION (PostgreSQL)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FunctionSetOption {
     pub name: String,
     pub value: FunctionSetValue,
@@ -9476,7 +7021,6 @@ pub struct FunctionSetOption {
 
 /// The value of a SET option
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum FunctionSetValue {
     /// SET key = value (use_to = false) or SET key TO value (use_to = true)
     Value { value: String, use_to: bool },
@@ -9488,7 +7032,6 @@ pub enum FunctionSetValue {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum SqlDataAccess {
     /// NO SQL
     NoSql,
@@ -9504,7 +7047,6 @@ pub enum SqlDataAccess {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum FunctionPropertyKind {
     /// SET option
     Set,
@@ -9538,7 +7080,6 @@ pub enum FunctionPropertyKind {
 
 /// Hive CREATE FUNCTION resource in a USING clause
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FunctionUsingResource {
     pub kind: String,
     pub uri: String,
@@ -9546,7 +7087,6 @@ pub struct FunctionUsingResource {
 
 /// Function parameter
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FunctionParameter {
     pub name: Option<Identifier>,
     pub data_type: DataType,
@@ -9561,7 +7101,6 @@ pub struct FunctionParameter {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum ParameterMode {
     In,
     Out,
@@ -9571,7 +7110,6 @@ pub enum ParameterMode {
 
 /// Function body
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum FunctionBody {
     /// AS $$ ... $$ (dollar-quoted)
     Block(String),
@@ -9599,7 +7137,6 @@ pub enum FunctionBody {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum FunctionSecurity {
     Definer,
     Invoker,
@@ -9644,7 +7181,6 @@ impl CreateFunction {
 
 /// DROP FUNCTION statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropFunction {
     pub name: TableRef,
     pub parameters: Option<Vec<DataType>>,
@@ -9665,7 +7201,6 @@ impl DropFunction {
 
 /// CREATE PROCEDURE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateProcedure {
     pub name: TableRef,
     pub parameters: Vec<FunctionParameter>,
@@ -9716,7 +7251,6 @@ impl CreateProcedure {
 
 /// DROP PROCEDURE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropProcedure {
     pub name: TableRef,
     pub parameters: Option<Vec<DataType>>,
@@ -9737,7 +7271,6 @@ impl DropProcedure {
 
 /// Sequence property tag for ordering
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum SeqPropKind {
     Start,
     Increment,
@@ -9781,7 +7314,6 @@ pub enum SeqPropKind {
 
 /// CREATE SYNONYM statement (TSQL)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateSynonym {
     /// The synonym name (can be qualified: schema.synonym_name)
     pub name: TableRef,
@@ -9791,7 +7323,6 @@ pub struct CreateSynonym {
 
 /// CREATE SEQUENCE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateSequence {
     pub name: TableRef,
     pub if_not_exists: bool,
@@ -9833,7 +7364,6 @@ pub struct CreateSequence {
 
 /// Sequence bound (value or NO MINVALUE/NO MAXVALUE)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum SequenceBound {
     Value(i64),
     None,
@@ -9867,7 +7397,6 @@ impl CreateSequence {
 
 /// DROP SEQUENCE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropSequence {
     pub name: TableRef,
     pub if_exists: bool,
@@ -9886,7 +7415,6 @@ impl DropSequence {
 
 /// ALTER SEQUENCE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlterSequence {
     pub name: TableRef,
     pub if_exists: bool,
@@ -9919,7 +7447,6 @@ impl AlterSequence {
 
 /// CREATE TRIGGER statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateTrigger {
     pub name: Identifier,
     pub table: TableRef,
@@ -9946,7 +7473,6 @@ pub struct CreateTrigger {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TriggerTiming {
     Before,
     After,
@@ -9955,7 +7481,6 @@ pub enum TriggerTiming {
 
 /// Trigger event (INSERT, UPDATE, DELETE, TRUNCATE)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TriggerEvent {
     Insert,
     Update(Option<Vec<Identifier>>),
@@ -9967,7 +7492,6 @@ pub enum TriggerEvent {
 #[derive(
     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TriggerForEach {
     Row,
     Statement,
@@ -9975,7 +7499,6 @@ pub enum TriggerForEach {
 
 /// Trigger body
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TriggerBody {
     /// EXECUTE FUNCTION/PROCEDURE name(args)
     Execute {
@@ -9988,7 +7511,6 @@ pub enum TriggerBody {
 
 /// Trigger REFERENCING clause
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TriggerReferencing {
     pub old_table: Option<Identifier>,
     pub new_table: Option<Identifier>,
@@ -10022,7 +7544,6 @@ impl CreateTrigger {
 
 /// DROP TRIGGER statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropTrigger {
     pub name: Identifier,
     pub table: Option<TableRef>,
@@ -10043,7 +7564,6 @@ impl DropTrigger {
 
 /// CREATE TYPE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CreateType {
     pub name: TableRef,
     pub definition: TypeDefinition,
@@ -10052,7 +7572,6 @@ pub struct CreateType {
 
 /// Type definition
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub enum TypeDefinition {
     /// ENUM type: CREATE TYPE name AS ENUM ('val1', 'val2', ...)
     Enum(Vec<String>),
@@ -10080,7 +7599,6 @@ pub enum TypeDefinition {
 
 /// Type attribute for composite types
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TypeAttribute {
     pub name: Identifier,
     pub data_type: DataType,
@@ -10089,7 +7607,6 @@ pub struct TypeAttribute {
 
 /// Domain constraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DomainConstraint {
     pub name: Option<Identifier>,
     pub check: Expression,
@@ -10115,7 +7632,6 @@ impl CreateType {
 
 /// DROP TYPE statement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropType {
     pub name: TableRef,
     pub if_exists: bool,
@@ -10134,7 +7650,6 @@ impl DropType {
 
 /// DESCRIBE statement - shows table structure or query plan
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Describe {
     /// The target to describe (table name or query)
     pub target: Expression,
@@ -10184,7 +7699,6 @@ impl Describe {
 
 /// SHOW statement - displays database objects
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Show {
     /// The thing to show (DATABASES, TABLES, SCHEMAS, etc.)
     pub this: String,
@@ -10253,7 +7767,6 @@ impl Show {
 /// Preserves user-written parentheses so that `(a + b) * c` round-trips
 /// correctly instead of being flattened to `a + b * c`.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Paren {
     /// The inner expression wrapped by parentheses.
     pub this: Expression,
@@ -10263,7 +7776,6 @@ pub struct Paren {
 
 /// Expression annotated with trailing comments (for round-trip preservation)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Annotated {
     pub this: Expression,
     pub trailing_comments: Vec<String>,
@@ -10274,7 +7786,6 @@ pub struct Annotated {
 
 /// Refresh
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Refresh {
     pub this: Box<Expression>,
     pub kind: String,
@@ -10282,7 +7793,6 @@ pub struct Refresh {
 
 /// LockingStatement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LockingStatement {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -10290,7 +7800,6 @@ pub struct LockingStatement {
 
 /// SequenceProperties
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SequenceProperties {
     #[serde(default)]
     pub increment: Option<Box<Expression>>,
@@ -10310,7 +7819,6 @@ pub struct SequenceProperties {
 
 /// TruncateTable
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TruncateTable {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -10332,7 +7840,6 @@ pub struct TruncateTable {
 
 /// Clone
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Clone {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10343,7 +7850,6 @@ pub struct Clone {
 
 /// Attach
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Attach {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10354,7 +7860,6 @@ pub struct Attach {
 
 /// Detach
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Detach {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10363,7 +7868,6 @@ pub struct Detach {
 
 /// Install
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Install {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10374,7 +7878,6 @@ pub struct Install {
 
 /// Summarize
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Summarize {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10383,7 +7886,6 @@ pub struct Summarize {
 
 /// Declare
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Declare {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -10393,7 +7895,6 @@ pub struct Declare {
 
 /// DeclareItem
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DeclareItem {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10409,7 +7910,6 @@ pub struct DeclareItem {
 
 /// Set
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Set {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -10421,7 +7921,6 @@ pub struct Set {
 
 /// Heredoc
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Heredoc {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10430,7 +7929,6 @@ pub struct Heredoc {
 
 /// QueryBand
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct QueryBand {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10441,7 +7939,6 @@ pub struct QueryBand {
 
 /// UserDefinedFunction
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UserDefinedFunction {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10452,7 +7949,6 @@ pub struct UserDefinedFunction {
 
 /// RecursiveWithSearch
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RecursiveWithSearch {
     pub kind: String,
     pub this: Box<Expression>,
@@ -10463,7 +7959,6 @@ pub struct RecursiveWithSearch {
 
 /// ProjectionDef
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ProjectionDef {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -10471,7 +7966,6 @@ pub struct ProjectionDef {
 
 /// TableAlias
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TableAlias {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10481,7 +7975,6 @@ pub struct TableAlias {
 
 /// ByteString
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ByteString {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10491,7 +7984,6 @@ pub struct ByteString {
 /// HexStringExpr - Hex string expression (not literal)
 /// BigQuery: converts to FROM_HEX(this)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct HexStringExpr {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10500,7 +7992,6 @@ pub struct HexStringExpr {
 
 /// UnicodeString
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UnicodeString {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10509,7 +8000,6 @@ pub struct UnicodeString {
 
 /// AlterColumn
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlterColumn {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10534,7 +8024,6 @@ pub struct AlterColumn {
 
 /// AlterSortKey
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlterSortKey {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10546,7 +8035,6 @@ pub struct AlterSortKey {
 
 /// AlterSet
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlterSet {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -10570,7 +8058,6 @@ pub struct AlterSet {
 
 /// RenameColumn
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RenameColumn {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10581,7 +8068,6 @@ pub struct RenameColumn {
 
 /// Comprehension
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Comprehension {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -10595,7 +8081,6 @@ pub struct Comprehension {
 
 /// MergeTreeTTLAction
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MergeTreeTTLAction {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10610,7 +8095,6 @@ pub struct MergeTreeTTLAction {
 
 /// MergeTreeTTL
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MergeTreeTTL {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -10624,7 +8108,6 @@ pub struct MergeTreeTTL {
 
 /// IndexConstraintOption
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IndexConstraintOption {
     #[serde(default)]
     pub key_block_size: Option<Box<Expression>>,
@@ -10644,7 +8127,6 @@ pub struct IndexConstraintOption {
 
 /// PeriodForSystemTimeConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PeriodForSystemTimeConstraint {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -10652,7 +8134,6 @@ pub struct PeriodForSystemTimeConstraint {
 
 /// CaseSpecificColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CaseSpecificColumnConstraint {
     #[serde(default)]
     pub not_: Option<Box<Expression>>,
@@ -10660,14 +8141,12 @@ pub struct CaseSpecificColumnConstraint {
 
 /// CharacterSetColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CharacterSetColumnConstraint {
     pub this: Box<Expression>,
 }
 
 /// CheckColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CheckColumnConstraint {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10676,14 +8155,12 @@ pub struct CheckColumnConstraint {
 
 /// AssumeColumnConstraint (ClickHouse ASSUME constraint)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AssumeColumnConstraint {
     pub this: Box<Expression>,
 }
 
 /// CompressColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CompressColumnConstraint {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10691,14 +8168,12 @@ pub struct CompressColumnConstraint {
 
 /// DateFormatColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DateFormatColumnConstraint {
     pub this: Box<Expression>,
 }
 
 /// EphemeralColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct EphemeralColumnConstraint {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10706,7 +8181,6 @@ pub struct EphemeralColumnConstraint {
 
 /// WithOperator
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithOperator {
     pub this: Box<Expression>,
     pub op: String,
@@ -10714,7 +8188,6 @@ pub struct WithOperator {
 
 /// GeneratedAsIdentityColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GeneratedAsIdentityColumnConstraint {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10739,17 +8212,14 @@ pub struct GeneratedAsIdentityColumnConstraint {
 /// AutoIncrementColumnConstraint - MySQL/TSQL auto-increment marker
 /// TSQL: outputs "IDENTITY"
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AutoIncrementColumnConstraint;
 
 /// CommentColumnConstraint - Column comment marker
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CommentColumnConstraint;
 
 /// GeneratedAsRowColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GeneratedAsRowColumnConstraint {
     #[serde(default)]
     pub start: Option<Box<Expression>>,
@@ -10759,7 +8229,6 @@ pub struct GeneratedAsRowColumnConstraint {
 
 /// IndexColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IndexColumnConstraint {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10779,7 +8248,6 @@ pub struct IndexColumnConstraint {
 
 /// MaskingPolicyColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MaskingPolicyColumnConstraint {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10788,7 +8256,6 @@ pub struct MaskingPolicyColumnConstraint {
 
 /// NotNullColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct NotNullColumnConstraint {
     #[serde(default)]
     pub allow_null: Option<Box<Expression>>,
@@ -10796,7 +8263,6 @@ pub struct NotNullColumnConstraint {
 
 /// DefaultColumnConstraint - DEFAULT value for a column
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DefaultColumnConstraint {
     pub this: Box<Expression>,
     /// TSQL: DEFAULT value FOR column (table-level default constraint)
@@ -10806,7 +8272,6 @@ pub struct DefaultColumnConstraint {
 
 /// PrimaryKeyColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PrimaryKeyColumnConstraint {
     #[serde(default)]
     pub desc: Option<Box<Expression>>,
@@ -10816,7 +8281,6 @@ pub struct PrimaryKeyColumnConstraint {
 
 /// UniqueColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UniqueColumnConstraint {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10832,7 +8296,6 @@ pub struct UniqueColumnConstraint {
 
 /// WatermarkColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WatermarkColumnConstraint {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -10840,7 +8303,6 @@ pub struct WatermarkColumnConstraint {
 
 /// ComputedColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ComputedColumnConstraint {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10853,7 +8315,6 @@ pub struct ComputedColumnConstraint {
 
 /// InOutColumnConstraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct InOutColumnConstraint {
     #[serde(default)]
     pub input_: Option<Box<Expression>>,
@@ -10863,14 +8324,12 @@ pub struct InOutColumnConstraint {
 
 /// PathColumnConstraint - PATH 'xpath' for XMLTABLE/JSON_TABLE columns
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PathColumnConstraint {
     pub this: Box<Expression>,
 }
 
 /// Constraint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Constraint {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10879,7 +8338,6 @@ pub struct Constraint {
 
 /// Export
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Export {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10890,7 +8348,6 @@ pub struct Export {
 
 /// Filter
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Filter {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -10898,7 +8355,6 @@ pub struct Filter {
 
 /// Changes
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Changes {
     #[serde(default)]
     pub information: Option<Box<Expression>>,
@@ -10910,7 +8366,6 @@ pub struct Changes {
 
 /// Directory
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Directory {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10921,7 +8376,6 @@ pub struct Directory {
 
 /// ForeignKey
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ForeignKey {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -10937,7 +8391,6 @@ pub struct ForeignKey {
 
 /// ColumnPrefix
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ColumnPrefix {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -10945,7 +8398,6 @@ pub struct ColumnPrefix {
 
 /// PrimaryKey
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PrimaryKey {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10959,7 +8411,6 @@ pub struct PrimaryKey {
 
 /// Into
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IntoClause {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -10975,7 +8426,6 @@ pub struct IntoClause {
 
 /// JoinHint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JoinHint {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -10984,7 +8434,6 @@ pub struct JoinHint {
 
 /// Opclass
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Opclass {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -10992,7 +8441,6 @@ pub struct Opclass {
 
 /// Index
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Index {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11010,7 +8458,6 @@ pub struct Index {
 
 /// IndexParameters
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IndexParameters {
     #[serde(default)]
     pub using: Option<Box<Expression>>,
@@ -11032,7 +8479,6 @@ pub struct IndexParameters {
 
 /// ConditionalInsert
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ConditionalInsert {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11043,7 +8489,6 @@ pub struct ConditionalInsert {
 
 /// MultitableInserts
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MultitableInserts {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11060,7 +8505,6 @@ pub struct MultitableInserts {
 
 /// OnConflict
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OnConflict {
     #[serde(default)]
     pub duplicate: Option<Box<Expression>>,
@@ -11080,7 +8524,6 @@ pub struct OnConflict {
 
 /// OnCondition
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OnCondition {
     #[serde(default)]
     pub error: Option<Box<Expression>>,
@@ -11092,7 +8535,6 @@ pub struct OnCondition {
 
 /// Returning
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Returning {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11102,7 +8544,6 @@ pub struct Returning {
 
 /// Introducer
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Introducer {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -11110,7 +8551,6 @@ pub struct Introducer {
 
 /// PartitionRange
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionRange {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11121,7 +8561,6 @@ pub struct PartitionRange {
 
 /// Group
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Group {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11140,7 +8579,6 @@ pub struct Group {
 
 /// Cube
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Cube {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11148,7 +8586,6 @@ pub struct Cube {
 
 /// Rollup
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Rollup {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11156,7 +8593,6 @@ pub struct Rollup {
 
 /// GroupingSets
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GroupingSets {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11164,7 +8600,6 @@ pub struct GroupingSets {
 
 /// LimitOptions
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LimitOptions {
     #[serde(default)]
     pub percent: Option<Box<Expression>>,
@@ -11176,7 +8611,6 @@ pub struct LimitOptions {
 
 /// Lateral
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Lateral {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11199,7 +8633,6 @@ pub struct Lateral {
 
 /// TableFromRows
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TableFromRows {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11215,7 +8648,6 @@ pub struct TableFromRows {
 /// RowsFrom - PostgreSQL ROWS FROM (func1(args) AS alias1(...), func2(args) AS alias2(...)) syntax
 /// Used for set-returning functions with typed column definitions
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RowsFrom {
     /// List of function expressions, each potentially with an alias and typed columns
     pub expressions: Vec<Expression>,
@@ -11229,7 +8661,6 @@ pub struct RowsFrom {
 
 /// WithFill
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithFill {
     #[serde(default)]
     pub from_: Option<Box<Expression>>,
@@ -11245,7 +8676,6 @@ pub struct WithFill {
 
 /// Property
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Property {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11254,7 +8684,6 @@ pub struct Property {
 
 /// GrantPrivilege
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GrantPrivilege {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11263,7 +8692,6 @@ pub struct GrantPrivilege {
 
 /// AllowedValuesProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AllowedValuesProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11271,42 +8699,36 @@ pub struct AllowedValuesProperty {
 
 /// AlgorithmProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlgorithmProperty {
     pub this: Box<Expression>,
 }
 
 /// AutoIncrementProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AutoIncrementProperty {
     pub this: Box<Expression>,
 }
 
 /// AutoRefreshProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AutoRefreshProperty {
     pub this: Box<Expression>,
 }
 
 /// BackupProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct BackupProperty {
     pub this: Box<Expression>,
 }
 
 /// BuildProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct BuildProperty {
     pub this: Box<Expression>,
 }
 
 /// BlockCompressionProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct BlockCompressionProperty {
     #[serde(default)]
     pub autotemp: Option<Box<Expression>>,
@@ -11322,7 +8744,6 @@ pub struct BlockCompressionProperty {
 
 /// CharacterSetProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CharacterSetProperty {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11331,7 +8752,6 @@ pub struct CharacterSetProperty {
 
 /// ChecksumProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ChecksumProperty {
     #[serde(default)]
     pub on: Option<Box<Expression>>,
@@ -11341,7 +8761,6 @@ pub struct ChecksumProperty {
 
 /// CollateProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CollateProperty {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11350,7 +8769,6 @@ pub struct CollateProperty {
 
 /// DataBlocksizeProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DataBlocksizeProperty {
     #[serde(default)]
     pub size: Option<i64>,
@@ -11366,7 +8784,6 @@ pub struct DataBlocksizeProperty {
 
 /// DataDeletionProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DataDeletionProperty {
     /// Syntax marker for the ON/OFF keyword, not a transformable boolean expression.
     #[ast(skip)]
@@ -11379,21 +8796,18 @@ pub struct DataDeletionProperty {
 
 /// DefinerProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DefinerProperty {
     pub this: Box<Expression>,
 }
 
 /// DistKeyProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DistKeyProperty {
     pub this: Box<Expression>,
 }
 
 /// DistributedByProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DistributedByProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11406,14 +8820,12 @@ pub struct DistributedByProperty {
 
 /// DistStyleProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DistStyleProperty {
     pub this: Box<Expression>,
 }
 
 /// DuplicateKeyProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DuplicateKeyProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11421,28 +8833,24 @@ pub struct DuplicateKeyProperty {
 
 /// EngineProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct EngineProperty {
     pub this: Box<Expression>,
 }
 
 /// ToTableProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToTableProperty {
     pub this: Box<Expression>,
 }
 
 /// ExecuteAsProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ExecuteAsProperty {
     pub this: Box<Expression>,
 }
 
 /// ExternalProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ExternalProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11450,7 +8858,6 @@ pub struct ExternalProperty {
 
 /// FallbackProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FallbackProperty {
     #[serde(default)]
     pub no: Option<Box<Expression>>,
@@ -11460,7 +8867,6 @@ pub struct FallbackProperty {
 
 /// FileFormatProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FileFormatProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11472,7 +8878,6 @@ pub struct FileFormatProperty {
 
 /// CredentialsProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CredentialsProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11480,7 +8885,6 @@ pub struct CredentialsProperty {
 
 /// FreespaceProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FreespaceProperty {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11489,7 +8893,6 @@ pub struct FreespaceProperty {
 
 /// InheritsProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct InheritsProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11497,21 +8900,18 @@ pub struct InheritsProperty {
 
 /// InputModelProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct InputModelProperty {
     pub this: Box<Expression>,
 }
 
 /// OutputModelProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OutputModelProperty {
     pub this: Box<Expression>,
 }
 
 /// IsolatedLoadingProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IsolatedLoadingProperty {
     #[serde(default)]
     pub no: Option<Box<Expression>>,
@@ -11523,7 +8923,6 @@ pub struct IsolatedLoadingProperty {
 
 /// JournalProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JournalProperty {
     #[serde(default)]
     pub no: Option<Box<Expression>>,
@@ -11539,14 +8938,12 @@ pub struct JournalProperty {
 
 /// LanguageProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LanguageProperty {
     pub this: Box<Expression>,
 }
 
 /// EnviromentProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct EnviromentProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11554,7 +8951,6 @@ pub struct EnviromentProperty {
 
 /// ClusteredByProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ClusteredByProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11566,7 +8962,6 @@ pub struct ClusteredByProperty {
 
 /// DictProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DictProperty {
     pub this: Box<Expression>,
     pub kind: String,
@@ -11576,7 +8971,6 @@ pub struct DictProperty {
 
 /// DictRange
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DictRange {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11587,14 +8981,12 @@ pub struct DictRange {
 
 /// OnCluster
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OnCluster {
     pub this: Box<Expression>,
 }
 
 /// LikeProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LikeProperty {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11603,21 +8995,18 @@ pub struct LikeProperty {
 
 /// LocationProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LocationProperty {
     pub this: Box<Expression>,
 }
 
 /// LockProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LockProperty {
     pub this: Box<Expression>,
 }
 
 /// LockingProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LockingProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11632,7 +9021,6 @@ pub struct LockingProperty {
 
 /// LogProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct LogProperty {
     #[serde(default)]
     pub no: Option<Box<Expression>>,
@@ -11640,7 +9028,6 @@ pub struct LogProperty {
 
 /// MaterializedProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MaterializedProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11648,7 +9035,6 @@ pub struct MaterializedProperty {
 
 /// MergeBlockRatioProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MergeBlockRatioProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11662,14 +9048,12 @@ pub struct MergeBlockRatioProperty {
 
 /// OnProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OnProperty {
     pub this: Box<Expression>,
 }
 
 /// OnCommitProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OnCommitProperty {
     #[serde(default)]
     pub delete: Option<Box<Expression>>,
@@ -11677,14 +9061,12 @@ pub struct OnCommitProperty {
 
 /// PartitionedByProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionedByProperty {
     pub this: Box<Expression>,
 }
 
 /// BigQuery PARTITION BY property in CREATE TABLE statements.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionByProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11692,7 +9074,6 @@ pub struct PartitionByProperty {
 
 /// PartitionedByBucket
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionedByBucket {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -11700,7 +9081,6 @@ pub struct PartitionedByBucket {
 
 /// BigQuery CLUSTER BY property in CREATE TABLE statements.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ClusterByColumnsProperty {
     #[serde(default)]
     pub columns: Vec<Identifier>,
@@ -11708,7 +9088,6 @@ pub struct ClusterByColumnsProperty {
 
 /// PartitionByTruncate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionByTruncate {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -11716,7 +9095,6 @@ pub struct PartitionByTruncate {
 
 /// PartitionByRangeProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionByRangeProperty {
     #[serde(default)]
     pub partition_expressions: Option<Box<Expression>>,
@@ -11726,7 +9104,6 @@ pub struct PartitionByRangeProperty {
 
 /// PartitionByRangePropertyDynamic
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionByRangePropertyDynamic {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11743,7 +9120,6 @@ pub struct PartitionByRangePropertyDynamic {
 
 /// PartitionByListProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionByListProperty {
     #[serde(default)]
     pub partition_expressions: Option<Box<Expression>>,
@@ -11753,7 +9129,6 @@ pub struct PartitionByListProperty {
 
 /// PartitionList
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionList {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11762,7 +9137,6 @@ pub struct PartitionList {
 
 /// Partition - represents PARTITION/SUBPARTITION clause
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Partition {
     pub expressions: Vec<Expression>,
     #[serde(default)]
@@ -11772,7 +9146,6 @@ pub struct Partition {
 /// RefreshTriggerProperty - Doris REFRESH clause for materialized views
 /// e.g., REFRESH COMPLETE ON MANUAL, REFRESH AUTO ON SCHEDULE EVERY 5 MINUTE
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RefreshTriggerProperty {
     /// Method: COMPLETE or AUTO
     pub method: String,
@@ -11792,7 +9165,6 @@ pub struct RefreshTriggerProperty {
 
 /// UniqueKeyProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UniqueKeyProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11800,14 +9172,12 @@ pub struct UniqueKeyProperty {
 
 /// RollupProperty - StarRocks ROLLUP (index_name(col1, col2), ...)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RollupProperty {
     pub expressions: Vec<RollupIndex>,
 }
 
 /// RollupIndex - A single rollup index: name(col1, col2)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RollupIndex {
     pub name: Identifier,
     pub expressions: Vec<Identifier>,
@@ -11815,7 +9185,6 @@ pub struct RollupIndex {
 
 /// PartitionBoundSpec
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionBoundSpec {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11829,7 +9198,6 @@ pub struct PartitionBoundSpec {
 
 /// PartitionedOfProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PartitionedOfProperty {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -11837,14 +9205,12 @@ pub struct PartitionedOfProperty {
 
 /// RemoteWithConnectionModelProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RemoteWithConnectionModelProperty {
     pub this: Box<Expression>,
 }
 
 /// ReturnsProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ReturnsProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11858,14 +9224,12 @@ pub struct ReturnsProperty {
 
 /// RowFormatProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RowFormatProperty {
     pub this: Box<Expression>,
 }
 
 /// RowFormatDelimitedProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RowFormatDelimitedProperty {
     #[serde(default)]
     pub fields: Option<Box<Expression>>,
@@ -11885,7 +9249,6 @@ pub struct RowFormatDelimitedProperty {
 
 /// RowFormatSerdeProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RowFormatSerdeProperty {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11894,7 +9257,6 @@ pub struct RowFormatSerdeProperty {
 
 /// QueryTransform
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct QueryTransform {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11914,28 +9276,24 @@ pub struct QueryTransform {
 
 /// SampleProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SampleProperty {
     pub this: Box<Expression>,
 }
 
 /// SecurityProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SecurityProperty {
     pub this: Box<Expression>,
 }
 
 /// SchemaCommentProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SchemaCommentProperty {
     pub this: Box<Expression>,
 }
 
 /// SemanticView
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SemanticView {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -11950,7 +9308,6 @@ pub struct SemanticView {
 
 /// SerdeProperties
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SerdeProperties {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11960,7 +9317,6 @@ pub struct SerdeProperties {
 
 /// SetProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SetProperty {
     #[serde(default)]
     pub multi: Option<Box<Expression>>,
@@ -11968,7 +9324,6 @@ pub struct SetProperty {
 
 /// SharingProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SharingProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -11976,14 +9331,12 @@ pub struct SharingProperty {
 
 /// SetConfigProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SetConfigProperty {
     pub this: Box<Expression>,
 }
 
 /// SettingsProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SettingsProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -11991,7 +9344,6 @@ pub struct SettingsProperty {
 
 /// SortKeyProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SortKeyProperty {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12000,35 +9352,30 @@ pub struct SortKeyProperty {
 
 /// SqlReadWriteProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SqlReadWriteProperty {
     pub this: Box<Expression>,
 }
 
 /// SqlSecurityProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SqlSecurityProperty {
     pub this: Box<Expression>,
 }
 
 /// StabilityProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StabilityProperty {
     pub this: Box<Expression>,
 }
 
 /// StorageHandlerProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StorageHandlerProperty {
     pub this: Box<Expression>,
 }
 
 /// TemporaryProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TemporaryProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -12036,7 +9383,6 @@ pub struct TemporaryProperty {
 
 /// Tags
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Tags {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12044,7 +9390,6 @@ pub struct Tags {
 
 /// TransformModelProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TransformModelProperty {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12052,7 +9397,6 @@ pub struct TransformModelProperty {
 
 /// TransientProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TransientProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -12060,21 +9404,18 @@ pub struct TransientProperty {
 
 /// UsingTemplateProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UsingTemplateProperty {
     pub this: Box<Expression>,
 }
 
 /// ViewAttributeProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ViewAttributeProperty {
     pub this: Box<Expression>,
 }
 
 /// VolatileProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct VolatileProperty {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -12082,7 +9423,6 @@ pub struct VolatileProperty {
 
 /// WithDataProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithDataProperty {
     #[serde(default)]
     pub no: Option<Box<Expression>>,
@@ -12092,21 +9432,18 @@ pub struct WithDataProperty {
 
 /// WithJournalTableProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithJournalTableProperty {
     pub this: Box<Expression>,
 }
 
 /// WithSchemaBindingProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithSchemaBindingProperty {
     pub this: Box<Expression>,
 }
 
 /// WithSystemVersioningProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithSystemVersioningProperty {
     #[serde(default)]
     pub on: Option<Box<Expression>>,
@@ -12122,7 +9459,6 @@ pub struct WithSystemVersioningProperty {
 
 /// WithProcedureOptions
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithProcedureOptions {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12130,7 +9466,6 @@ pub struct WithProcedureOptions {
 
 /// EncodeProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct EncodeProperty {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12141,7 +9476,6 @@ pub struct EncodeProperty {
 
 /// IncludeProperty
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IncludeProperty {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12152,7 +9486,6 @@ pub struct IncludeProperty {
 
 /// Properties
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Properties {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12160,7 +9493,6 @@ pub struct Properties {
 
 /// Key/value pair in a BigQuery OPTIONS (...) clause.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OptionEntry {
     pub key: Identifier,
     pub value: Expression,
@@ -12168,7 +9500,6 @@ pub struct OptionEntry {
 
 /// Typed BigQuery OPTIONS (...) property for CREATE TABLE and related DDL.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OptionsProperty {
     #[serde(default)]
     pub entries: Vec<OptionEntry>,
@@ -12176,7 +9507,6 @@ pub struct OptionsProperty {
 
 /// InputOutputFormat
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct InputOutputFormat {
     #[serde(default)]
     pub input_format: Option<Box<Expression>>,
@@ -12186,7 +9516,6 @@ pub struct InputOutputFormat {
 
 /// Reference
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Reference {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12197,7 +9526,6 @@ pub struct Reference {
 
 /// QueryOption
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct QueryOption {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12206,7 +9534,6 @@ pub struct QueryOption {
 
 /// WithTableHint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WithTableHint {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12214,7 +9541,6 @@ pub struct WithTableHint {
 
 /// IndexTableHint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IndexTableHint {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12225,7 +9551,6 @@ pub struct IndexTableHint {
 
 /// Get
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Get {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12236,7 +9561,6 @@ pub struct Get {
 
 /// SetOperation
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SetOperation {
     #[serde(default)]
     pub with_: Option<Box<Expression>>,
@@ -12256,21 +9580,18 @@ pub struct SetOperation {
 
 /// Var - Simple variable reference (for SQL variables, keywords as values)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Var {
     pub this: String,
 }
 
 /// Variadic - represents VARIADIC prefix on function arguments (PostgreSQL)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Variadic {
     pub this: Box<Expression>,
 }
 
 /// Version
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Version {
     pub this: Box<Expression>,
     pub kind: String,
@@ -12280,7 +9601,6 @@ pub struct Version {
 
 /// Schema
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Schema {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -12290,7 +9610,6 @@ pub struct Schema {
 
 /// Lock
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Lock {
     #[serde(default)]
     pub update: Option<Box<Expression>>,
@@ -12305,7 +9624,6 @@ pub struct Lock {
 /// TableSample - wraps an expression with a TABLESAMPLE clause
 /// Used when TABLESAMPLE follows a non-Table expression (subquery, function, etc.)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TableSample {
     /// The expression being sampled (subquery, function, etc.)
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -12335,7 +9653,6 @@ pub struct TableSample {
 
 /// Tags are used for generating arbitrary sql like SELECT <span>x</span>.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Tag {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -12347,7 +9664,6 @@ pub struct Tag {
 
 /// UnpivotColumns
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UnpivotColumns {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12356,7 +9672,6 @@ pub struct UnpivotColumns {
 
 /// SessionParameter
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SessionParameter {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12365,21 +9680,18 @@ pub struct SessionParameter {
 
 /// PseudoType
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PseudoType {
     pub this: Box<Expression>,
 }
 
 /// ObjectIdentifier
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ObjectIdentifier {
     pub this: Box<Expression>,
 }
 
 /// Transaction
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Transaction {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -12391,7 +9703,6 @@ pub struct Transaction {
 
 /// Commit
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Commit {
     #[serde(default)]
     pub chain: Option<Box<Expression>>,
@@ -12403,7 +9714,6 @@ pub struct Commit {
 
 /// Rollback
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Rollback {
     #[serde(default)]
     pub savepoint: Option<Box<Expression>>,
@@ -12413,7 +9723,6 @@ pub struct Rollback {
 
 /// AlterSession
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AlterSession {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12423,7 +9732,6 @@ pub struct AlterSession {
 
 /// Analyze
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Analyze {
     #[serde(default)]
     pub kind: Option<String>,
@@ -12446,7 +9754,6 @@ pub struct Analyze {
 
 /// AnalyzeStatistics
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AnalyzeStatistics {
     pub kind: String,
     #[serde(default)]
@@ -12459,7 +9766,6 @@ pub struct AnalyzeStatistics {
 
 /// AnalyzeHistogram
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AnalyzeHistogram {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12472,7 +9778,6 @@ pub struct AnalyzeHistogram {
 
 /// AnalyzeSample
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AnalyzeSample {
     pub kind: String,
     #[serde(default)]
@@ -12481,7 +9786,6 @@ pub struct AnalyzeSample {
 
 /// AnalyzeListChainedRows
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AnalyzeListChainedRows {
     #[serde(default)]
     pub expression: Option<Box<Expression>>,
@@ -12489,7 +9793,6 @@ pub struct AnalyzeListChainedRows {
 
 /// AnalyzeDelete
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AnalyzeDelete {
     #[serde(default)]
     pub kind: Option<String>,
@@ -12497,7 +9800,6 @@ pub struct AnalyzeDelete {
 
 /// AnalyzeWith
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AnalyzeWith {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12505,7 +9807,6 @@ pub struct AnalyzeWith {
 
 /// AnalyzeValidate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AnalyzeValidate {
     pub kind: String,
     #[serde(default)]
@@ -12516,7 +9817,6 @@ pub struct AnalyzeValidate {
 
 /// AddPartition
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AddPartition {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12527,7 +9827,6 @@ pub struct AddPartition {
 
 /// AttachOption
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AttachOption {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12536,7 +9835,6 @@ pub struct AttachOption {
 
 /// DropPartition
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DropPartition {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12546,7 +9844,6 @@ pub struct DropPartition {
 
 /// ReplacePartition
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ReplacePartition {
     pub expression: Box<Expression>,
     #[serde(default)]
@@ -12555,7 +9852,6 @@ pub struct ReplacePartition {
 
 /// DPipe
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DPipe {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12565,7 +9861,6 @@ pub struct DPipe {
 
 /// Operator
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Operator {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12578,7 +9873,6 @@ pub struct Operator {
 
 /// PivotAny
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PivotAny {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -12586,7 +9880,6 @@ pub struct PivotAny {
 
 /// Aliases
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Aliases {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12595,7 +9888,6 @@ pub struct Aliases {
 
 /// AtIndex
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AtIndex {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12603,7 +9895,6 @@ pub struct AtIndex {
 
 /// FromTimeZone
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FromTimeZone {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12612,7 +9903,6 @@ pub struct FromTimeZone {
 
 /// Format override for a column in Teradata
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FormatPhrase {
     pub this: Box<Expression>,
     pub format: String,
@@ -12620,7 +9910,6 @@ pub struct FormatPhrase {
 
 /// ForIn
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ForIn {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12628,7 +9917,6 @@ pub struct ForIn {
 
 /// Automatically converts unit arg into a var.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeUnit {
     #[serde(default)]
     pub unit: Option<String>,
@@ -12636,7 +9924,6 @@ pub struct TimeUnit {
 
 /// IntervalOp
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct IntervalOp {
     #[serde(default)]
     pub unit: Option<String>,
@@ -12645,7 +9932,6 @@ pub struct IntervalOp {
 
 /// HavingMax
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct HavingMax {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12655,7 +9941,6 @@ pub struct HavingMax {
 
 /// CosineDistance
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CosineDistance {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12663,7 +9948,6 @@ pub struct CosineDistance {
 
 /// DotProduct
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DotProduct {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12671,7 +9955,6 @@ pub struct DotProduct {
 
 /// EuclideanDistance
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct EuclideanDistance {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12679,7 +9962,6 @@ pub struct EuclideanDistance {
 
 /// ManhattanDistance
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ManhattanDistance {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12687,7 +9969,6 @@ pub struct ManhattanDistance {
 
 /// JarowinklerSimilarity
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JarowinklerSimilarity {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12695,7 +9976,6 @@ pub struct JarowinklerSimilarity {
 
 /// Booland
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Booland {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12703,7 +9983,6 @@ pub struct Booland {
 
 /// Boolor
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Boolor {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12711,7 +9990,6 @@ pub struct Boolor {
 
 /// ParameterizedAgg
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ParameterizedAgg {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12722,7 +10000,6 @@ pub struct ParameterizedAgg {
 
 /// ArgMax
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArgMax {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12732,7 +10009,6 @@ pub struct ArgMax {
 
 /// ArgMin
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArgMin {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12742,7 +10018,6 @@ pub struct ArgMin {
 
 /// ApproxTopK
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxTopK {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12753,7 +10028,6 @@ pub struct ApproxTopK {
 
 /// ApproxTopKAccumulate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxTopKAccumulate {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12762,7 +10036,6 @@ pub struct ApproxTopKAccumulate {
 
 /// ApproxTopKCombine
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxTopKCombine {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12771,7 +10044,6 @@ pub struct ApproxTopKCombine {
 
 /// ApproxTopKEstimate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxTopKEstimate {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12780,7 +10052,6 @@ pub struct ApproxTopKEstimate {
 
 /// ApproxTopSum
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxTopSum {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12790,7 +10061,6 @@ pub struct ApproxTopSum {
 
 /// ApproxQuantiles
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxQuantiles {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12799,7 +10069,6 @@ pub struct ApproxQuantiles {
 
 /// Minhash
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Minhash {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12808,7 +10077,6 @@ pub struct Minhash {
 
 /// FarmFingerprint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FarmFingerprint {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12816,7 +10084,6 @@ pub struct FarmFingerprint {
 
 /// Float64
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Float64 {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12825,7 +10092,6 @@ pub struct Float64 {
 
 /// Transform
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Transform {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12833,7 +10099,6 @@ pub struct Transform {
 
 /// Translate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Translate {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12844,7 +10109,6 @@ pub struct Translate {
 
 /// Grouping
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Grouping {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12852,7 +10116,6 @@ pub struct Grouping {
 
 /// GroupingId
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GroupingId {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12860,7 +10123,6 @@ pub struct GroupingId {
 
 /// Anonymous
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Anonymous {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12869,7 +10131,6 @@ pub struct Anonymous {
 
 /// AnonymousAggFunc
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AnonymousAggFunc {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12878,7 +10139,6 @@ pub struct AnonymousAggFunc {
 
 /// CombinedAggFunc
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CombinedAggFunc {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12887,7 +10147,6 @@ pub struct CombinedAggFunc {
 
 /// CombinedParameterizedAgg
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CombinedParameterizedAgg {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12898,7 +10157,6 @@ pub struct CombinedParameterizedAgg {
 
 /// HashAgg
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct HashAgg {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12907,7 +10165,6 @@ pub struct HashAgg {
 
 /// Hll
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Hll {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12916,7 +10173,6 @@ pub struct Hll {
 
 /// Apply
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Apply {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12924,7 +10180,6 @@ pub struct Apply {
 
 /// ToBoolean
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToBoolean {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12933,7 +10188,6 @@ pub struct ToBoolean {
 
 /// List
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct List {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -12944,7 +10198,6 @@ pub struct List {
 /// - A SELECT subquery (MAP(SELECT 'a', 1))
 /// - A struct with key=>value entries (MAP['a' => 1, 'b' => 2])
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToMap {
     /// Either a Select subquery or a Struct containing PropertyEQ entries
     pub this: Box<Expression>,
@@ -12952,7 +10205,6 @@ pub struct ToMap {
 
 /// Pad
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Pad {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -12964,7 +10216,6 @@ pub struct Pad {
 
 /// ToChar
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToChar {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12977,7 +10228,6 @@ pub struct ToChar {
 
 /// StringFunc - String type conversion function (BigQuery STRING)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StringFunc {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -12986,7 +10236,6 @@ pub struct StringFunc {
 
 /// ToNumber
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToNumber {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13005,7 +10254,6 @@ pub struct ToNumber {
 
 /// ToDouble
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToDouble {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13016,7 +10264,6 @@ pub struct ToDouble {
 
 /// ToDecfloat
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToDecfloat {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13025,7 +10272,6 @@ pub struct ToDecfloat {
 
 /// TryToDecfloat
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TryToDecfloat {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13034,7 +10280,6 @@ pub struct TryToDecfloat {
 
 /// ToFile
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToFile {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13045,7 +10290,6 @@ pub struct ToFile {
 
 /// Columns
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Columns {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13054,7 +10298,6 @@ pub struct Columns {
 
 /// ConvertToCharset
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ConvertToCharset {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13065,7 +10308,6 @@ pub struct ConvertToCharset {
 
 /// ConvertTimezone
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ConvertTimezone {
     #[serde(default)]
     pub source_tz: Option<Box<Expression>>,
@@ -13079,7 +10321,6 @@ pub struct ConvertTimezone {
 
 /// GenerateSeries
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GenerateSeries {
     #[serde(default)]
     pub start: Option<Box<Expression>>,
@@ -13093,7 +10334,6 @@ pub struct GenerateSeries {
 
 /// AIAgg
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AIAgg {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13101,7 +10341,6 @@ pub struct AIAgg {
 
 /// AIClassify
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct AIClassify {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13112,7 +10351,6 @@ pub struct AIClassify {
 
 /// ArrayAll
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArrayAll {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13120,7 +10358,6 @@ pub struct ArrayAll {
 
 /// ArrayAny
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArrayAny {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13128,7 +10365,6 @@ pub struct ArrayAny {
 
 /// ArrayConstructCompact
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArrayConstructCompact {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -13136,7 +10372,6 @@ pub struct ArrayConstructCompact {
 
 /// StPoint
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StPoint {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13146,7 +10381,6 @@ pub struct StPoint {
 
 /// StDistance
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StDistance {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13156,7 +10390,6 @@ pub struct StDistance {
 
 /// StringToArray
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StringToArray {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13167,7 +10400,6 @@ pub struct StringToArray {
 
 /// ArraySum
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ArraySum {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13176,7 +10408,6 @@ pub struct ArraySum {
 
 /// ObjectAgg
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ObjectAgg {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13184,7 +10415,6 @@ pub struct ObjectAgg {
 
 /// CastToStrType
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CastToStrType {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13193,14 +10423,12 @@ pub struct CastToStrType {
 
 /// CheckJson
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CheckJson {
     pub this: Box<Expression>,
 }
 
 /// CheckXml
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CheckXml {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13209,7 +10437,6 @@ pub struct CheckXml {
 
 /// TranslateCharacters
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TranslateCharacters {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13219,7 +10446,6 @@ pub struct TranslateCharacters {
 
 /// CurrentSchemas
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CurrentSchemas {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13227,7 +10453,6 @@ pub struct CurrentSchemas {
 
 /// CurrentDatetime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CurrentDatetime {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13235,7 +10460,6 @@ pub struct CurrentDatetime {
 
 /// Localtime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Localtime {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13243,7 +10467,6 @@ pub struct Localtime {
 
 /// Localtimestamp
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Localtimestamp {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13251,7 +10474,6 @@ pub struct Localtimestamp {
 
 /// Systimestamp
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Systimestamp {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13259,7 +10481,6 @@ pub struct Systimestamp {
 
 /// CurrentSchema
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CurrentSchema {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13267,7 +10488,6 @@ pub struct CurrentSchema {
 
 /// CurrentUser
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CurrentUser {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13275,17 +10495,14 @@ pub struct CurrentUser {
 
 /// SessionUser - MySQL/PostgreSQL SESSION_USER function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SessionUser;
 
 /// JSONPathRoot - Represents $ in JSON path expressions
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathRoot;
 
 /// UtcTime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UtcTime {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13293,7 +10510,6 @@ pub struct UtcTime {
 
 /// UtcTimestamp
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UtcTimestamp {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13301,7 +10517,6 @@ pub struct UtcTimestamp {
 
 /// TimestampFunc - TIMESTAMP constructor function
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimestampFunc {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13315,7 +10530,6 @@ pub struct TimestampFunc {
 
 /// DateBin
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DateBin {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13329,7 +10543,6 @@ pub struct DateBin {
 
 /// Datetime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Datetime {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13338,7 +10551,6 @@ pub struct Datetime {
 
 /// DatetimeAdd
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DatetimeAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13348,7 +10560,6 @@ pub struct DatetimeAdd {
 
 /// DatetimeSub
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DatetimeSub {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13358,7 +10569,6 @@ pub struct DatetimeSub {
 
 /// DatetimeDiff
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DatetimeDiff {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13368,7 +10578,6 @@ pub struct DatetimeDiff {
 
 /// DatetimeTrunc
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DatetimeTrunc {
     pub this: Box<Expression>,
     pub unit: String,
@@ -13378,7 +10587,6 @@ pub struct DatetimeTrunc {
 
 /// Dayname
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Dayname {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13387,7 +10595,6 @@ pub struct Dayname {
 
 /// MakeInterval
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MakeInterval {
     #[serde(default)]
     pub year: Option<Box<Expression>>,
@@ -13407,7 +10614,6 @@ pub struct MakeInterval {
 
 /// PreviousDay
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct PreviousDay {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13415,7 +10621,6 @@ pub struct PreviousDay {
 
 /// Elt
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Elt {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13424,7 +10629,6 @@ pub struct Elt {
 
 /// TimestampAdd
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimestampAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13434,7 +10638,6 @@ pub struct TimestampAdd {
 
 /// TimestampSub
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimestampSub {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13444,7 +10647,6 @@ pub struct TimestampSub {
 
 /// TimestampDiff
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimestampDiff {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13454,7 +10656,6 @@ pub struct TimestampDiff {
 
 /// TimeSlice
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeSlice {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13465,7 +10666,6 @@ pub struct TimeSlice {
 
 /// TimeAdd
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13475,7 +10675,6 @@ pub struct TimeAdd {
 
 /// TimeSub
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeSub {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13485,7 +10684,6 @@ pub struct TimeSub {
 
 /// TimeDiff
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeDiff {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13495,7 +10693,6 @@ pub struct TimeDiff {
 
 /// TimeTrunc
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeTrunc {
     pub this: Box<Expression>,
     pub unit: String,
@@ -13505,7 +10702,6 @@ pub struct TimeTrunc {
 
 /// DateFromParts
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DateFromParts {
     #[serde(default)]
     pub year: Option<Box<Expression>>,
@@ -13519,7 +10715,6 @@ pub struct DateFromParts {
 
 /// TimeFromParts
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeFromParts {
     #[serde(default)]
     pub hour: Option<Box<Expression>>,
@@ -13537,7 +10732,6 @@ pub struct TimeFromParts {
 
 /// DecodeCase
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DecodeCase {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -13545,7 +10739,6 @@ pub struct DecodeCase {
 
 /// Decrypt
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Decrypt {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13560,7 +10753,6 @@ pub struct Decrypt {
 
 /// DecryptRaw
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DecryptRaw {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13579,7 +10771,6 @@ pub struct DecryptRaw {
 
 /// Encode
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Encode {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13588,7 +10779,6 @@ pub struct Encode {
 
 /// Encrypt
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Encrypt {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13601,7 +10791,6 @@ pub struct Encrypt {
 
 /// EncryptRaw
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct EncryptRaw {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13616,7 +10805,6 @@ pub struct EncryptRaw {
 
 /// EqualNull
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct EqualNull {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13624,7 +10812,6 @@ pub struct EqualNull {
 
 /// ToBinary
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ToBinary {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13635,7 +10822,6 @@ pub struct ToBinary {
 
 /// Base64DecodeBinary
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Base64DecodeBinary {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13644,7 +10830,6 @@ pub struct Base64DecodeBinary {
 
 /// Base64DecodeString
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Base64DecodeString {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13653,7 +10838,6 @@ pub struct Base64DecodeString {
 
 /// Base64Encode
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Base64Encode {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13664,7 +10848,6 @@ pub struct Base64Encode {
 
 /// TryBase64DecodeBinary
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TryBase64DecodeBinary {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13673,7 +10856,6 @@ pub struct TryBase64DecodeBinary {
 
 /// TryBase64DecodeString
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TryBase64DecodeString {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13682,7 +10864,6 @@ pub struct TryBase64DecodeString {
 
 /// GapFill
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GapFill {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13701,7 +10882,6 @@ pub struct GapFill {
 
 /// GenerateDateArray
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GenerateDateArray {
     #[serde(default)]
     pub start: Option<Box<Expression>>,
@@ -13713,7 +10893,6 @@ pub struct GenerateDateArray {
 
 /// GenerateTimestampArray
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GenerateTimestampArray {
     #[serde(default)]
     pub start: Option<Box<Expression>>,
@@ -13725,7 +10904,6 @@ pub struct GenerateTimestampArray {
 
 /// GetExtract
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GetExtract {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13733,7 +10911,6 @@ pub struct GetExtract {
 
 /// Getbit
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Getbit {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13743,7 +10920,6 @@ pub struct Getbit {
 
 /// OverflowTruncateBehavior
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OverflowTruncateBehavior {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13753,7 +10929,6 @@ pub struct OverflowTruncateBehavior {
 
 /// HexEncode
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct HexEncode {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13762,7 +10937,6 @@ pub struct HexEncode {
 
 /// Compress
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Compress {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13771,7 +10945,6 @@ pub struct Compress {
 
 /// DecompressBinary
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DecompressBinary {
     pub this: Box<Expression>,
     pub method: String,
@@ -13779,7 +10952,6 @@ pub struct DecompressBinary {
 
 /// DecompressString
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct DecompressString {
     pub this: Box<Expression>,
     pub method: String,
@@ -13787,7 +10959,6 @@ pub struct DecompressString {
 
 /// Xor
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Xor {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13799,7 +10970,6 @@ pub struct Xor {
 
 /// Nullif
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Nullif {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13807,7 +10977,6 @@ pub struct Nullif {
 
 /// JSON
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSON {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13819,7 +10988,6 @@ pub struct JSON {
 
 /// JSONPath
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPath {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -13829,21 +10997,18 @@ pub struct JSONPath {
 
 /// JSONPathFilter
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathFilter {
     pub this: Box<Expression>,
 }
 
 /// JSONPathKey
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathKey {
     pub this: Box<Expression>,
 }
 
 /// JSONPathRecursive
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathRecursive {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -13851,14 +11016,12 @@ pub struct JSONPathRecursive {
 
 /// JSONPathScript
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathScript {
     pub this: Box<Expression>,
 }
 
 /// JSONPathSlice
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathSlice {
     #[serde(default)]
     pub start: Option<Box<Expression>>,
@@ -13870,21 +11033,18 @@ pub struct JSONPathSlice {
 
 /// JSONPathSelector
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathSelector {
     pub this: Box<Expression>,
 }
 
 /// JSONPathSubscript
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathSubscript {
     pub this: Box<Expression>,
 }
 
 /// JSONPathUnion
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONPathUnion {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -13892,7 +11052,6 @@ pub struct JSONPathUnion {
 
 /// Format
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Format {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13901,7 +11060,6 @@ pub struct Format {
 
 /// JSONKeys
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONKeys {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13912,7 +11070,6 @@ pub struct JSONKeys {
 
 /// JSONKeyValue
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONKeyValue {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13920,7 +11077,6 @@ pub struct JSONKeyValue {
 
 /// JSONKeysAtDepth
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONKeysAtDepth {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -13931,7 +11087,6 @@ pub struct JSONKeysAtDepth {
 
 /// JSONObject
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONObject {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -13947,7 +11102,6 @@ pub struct JSONObject {
 
 /// JSONObjectAgg
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONObjectAgg {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -13963,7 +11117,6 @@ pub struct JSONObjectAgg {
 
 /// JSONBObjectAgg
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONBObjectAgg {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -13971,7 +11124,6 @@ pub struct JSONBObjectAgg {
 
 /// JSONArray
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONArray {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -13985,7 +11137,6 @@ pub struct JSONArray {
 
 /// JSONArrayAgg
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONArrayAgg {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14000,7 +11151,6 @@ pub struct JSONArrayAgg {
 
 /// JSONExists
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONExists {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14015,7 +11165,6 @@ pub struct JSONExists {
 
 /// JSONColumnDef
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONColumnDef {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -14033,7 +11182,6 @@ pub struct JSONColumnDef {
 
 /// JSONSchema
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONSchema {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -14041,7 +11189,6 @@ pub struct JSONSchema {
 
 /// JSONSet
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONSet {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14050,7 +11197,6 @@ pub struct JSONSet {
 
 /// JSONStripNulls
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONStripNulls {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14063,7 +11209,6 @@ pub struct JSONStripNulls {
 
 /// JSONValue
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONValue {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14076,7 +11221,6 @@ pub struct JSONValue {
 
 /// JSONValueArray
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONValueArray {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14085,7 +11229,6 @@ pub struct JSONValueArray {
 
 /// JSONRemove
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONRemove {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14094,7 +11237,6 @@ pub struct JSONRemove {
 
 /// JSONTable
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONTable {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14109,7 +11251,6 @@ pub struct JSONTable {
 
 /// JSONType
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONType {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14118,7 +11259,6 @@ pub struct JSONType {
 
 /// ObjectInsert
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ObjectInsert {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14131,7 +11271,6 @@ pub struct ObjectInsert {
 
 /// OpenJSONColumnDef
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OpenJSONColumnDef {
     pub this: Box<Expression>,
     pub kind: String,
@@ -14146,7 +11285,6 @@ pub struct OpenJSONColumnDef {
 
 /// OpenJSON
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct OpenJSON {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14157,7 +11295,6 @@ pub struct OpenJSON {
 
 /// JSONBExists
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONBExists {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14166,7 +11303,6 @@ pub struct JSONBExists {
 
 /// JSONCast
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONCast {
     pub this: Box<Expression>,
     pub to: DataType,
@@ -14174,7 +11310,6 @@ pub struct JSONCast {
 
 /// JSONExtract
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONExtract {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14198,7 +11333,6 @@ pub struct JSONExtract {
 
 /// JSONExtractQuote
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONExtractQuote {
     #[serde(default)]
     pub option: Option<Box<Expression>>,
@@ -14208,7 +11342,6 @@ pub struct JSONExtractQuote {
 
 /// JSONExtractArray
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONExtractArray {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14217,7 +11350,6 @@ pub struct JSONExtractArray {
 
 /// JSONExtractScalar
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONExtractScalar {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14233,7 +11365,6 @@ pub struct JSONExtractScalar {
 
 /// JSONBExtractScalar
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONBExtractScalar {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14243,7 +11374,6 @@ pub struct JSONBExtractScalar {
 
 /// JSONFormat
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONFormat {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -14257,7 +11387,6 @@ pub struct JSONFormat {
 
 /// JSONArrayAppend
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONArrayAppend {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14266,7 +11395,6 @@ pub struct JSONArrayAppend {
 
 /// JSONArrayContains
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONArrayContains {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14276,7 +11404,6 @@ pub struct JSONArrayContains {
 
 /// JSONArrayInsert
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct JSONArrayInsert {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14285,7 +11412,6 @@ pub struct JSONArrayInsert {
 
 /// ParseJSON
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ParseJSON {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14296,7 +11422,6 @@ pub struct ParseJSON {
 
 /// ParseUrl
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ParseUrl {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14309,7 +11434,6 @@ pub struct ParseUrl {
 
 /// ParseIp
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ParseIp {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14320,7 +11444,6 @@ pub struct ParseIp {
 
 /// ParseTime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ParseTime {
     pub this: Box<Expression>,
     pub format: String,
@@ -14328,7 +11451,6 @@ pub struct ParseTime {
 
 /// ParseDatetime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ParseDatetime {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14339,7 +11461,6 @@ pub struct ParseDatetime {
 
 /// Map
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Map {
     #[serde(default)]
     pub keys: Vec<Expression>,
@@ -14349,7 +11470,6 @@ pub struct Map {
 
 /// MapCat
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MapCat {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14357,7 +11477,6 @@ pub struct MapCat {
 
 /// MapDelete
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MapDelete {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14366,7 +11485,6 @@ pub struct MapDelete {
 
 /// MapInsert
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MapInsert {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14379,7 +11497,6 @@ pub struct MapInsert {
 
 /// MapPick
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MapPick {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14388,7 +11505,6 @@ pub struct MapPick {
 
 /// ScopeResolution
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ScopeResolution {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -14397,7 +11513,6 @@ pub struct ScopeResolution {
 
 /// Slice
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Slice {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -14409,7 +11524,6 @@ pub struct Slice {
 
 /// VarMap
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct VarMap {
     #[serde(default)]
     pub keys: Vec<Expression>,
@@ -14419,7 +11533,6 @@ pub struct VarMap {
 
 /// MatchAgainst
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MatchAgainst {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14430,7 +11543,6 @@ pub struct MatchAgainst {
 
 /// MD5Digest
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MD5Digest {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14439,7 +11551,6 @@ pub struct MD5Digest {
 
 /// Monthname
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Monthname {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14448,7 +11559,6 @@ pub struct Monthname {
 
 /// Ntile
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Ntile {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -14456,7 +11566,6 @@ pub struct Ntile {
 
 /// Normalize
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Normalize {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14467,7 +11576,6 @@ pub struct Normalize {
 
 /// Normal
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Normal {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14478,7 +11586,6 @@ pub struct Normal {
 
 /// Predict
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Predict {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14488,7 +11595,6 @@ pub struct Predict {
 
 /// MLTranslate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MLTranslate {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14498,7 +11604,6 @@ pub struct MLTranslate {
 
 /// FeaturesAtTime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FeaturesAtTime {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14511,7 +11616,6 @@ pub struct FeaturesAtTime {
 
 /// GenerateEmbedding
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct GenerateEmbedding {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14523,7 +11627,6 @@ pub struct GenerateEmbedding {
 
 /// MLForecast
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct MLForecast {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14534,7 +11637,6 @@ pub struct MLForecast {
 
 /// ModelAttribute
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ModelAttribute {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14542,7 +11644,6 @@ pub struct ModelAttribute {
 
 /// VectorSearch
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct VectorSearch {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14561,7 +11662,6 @@ pub struct VectorSearch {
 
 /// Quantile
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Quantile {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14570,7 +11670,6 @@ pub struct Quantile {
 
 /// ApproxQuantile
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxQuantile {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14585,7 +11684,6 @@ pub struct ApproxQuantile {
 
 /// ApproxPercentileEstimate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ApproxPercentileEstimate {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14594,7 +11692,6 @@ pub struct ApproxPercentileEstimate {
 
 /// Randn
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Randn {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -14602,7 +11699,6 @@ pub struct Randn {
 
 /// Randstr
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Randstr {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14611,7 +11707,6 @@ pub struct Randstr {
 
 /// RangeN
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RangeN {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14622,7 +11717,6 @@ pub struct RangeN {
 
 /// RangeBucket
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RangeBucket {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14630,7 +11724,6 @@ pub struct RangeBucket {
 
 /// ReadCSV
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ReadCSV {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14639,7 +11732,6 @@ pub struct ReadCSV {
 
 /// ReadParquet
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct ReadParquet {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -14647,7 +11739,6 @@ pub struct ReadParquet {
 
 /// Reduce
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Reduce {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14660,7 +11751,6 @@ pub struct Reduce {
 
 /// RegexpExtractAll
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpExtractAll {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14676,7 +11766,6 @@ pub struct RegexpExtractAll {
 
 /// RegexpILike
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpILike {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14686,7 +11775,6 @@ pub struct RegexpILike {
 
 /// RegexpFullMatch
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpFullMatch {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14696,7 +11784,6 @@ pub struct RegexpFullMatch {
 
 /// RegexpInstr
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpInstr {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14714,7 +11801,6 @@ pub struct RegexpInstr {
 
 /// RegexpSplit
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpSplit {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14724,7 +11810,6 @@ pub struct RegexpSplit {
 
 /// RegexpCount
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegexpCount {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14736,7 +11821,6 @@ pub struct RegexpCount {
 
 /// RegrValx
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrValx {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14744,7 +11828,6 @@ pub struct RegrValx {
 
 /// RegrValy
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrValy {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14752,7 +11835,6 @@ pub struct RegrValy {
 
 /// RegrAvgy
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrAvgy {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14760,7 +11842,6 @@ pub struct RegrAvgy {
 
 /// RegrAvgx
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrAvgx {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14768,7 +11849,6 @@ pub struct RegrAvgx {
 
 /// RegrCount
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrCount {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14776,7 +11856,6 @@ pub struct RegrCount {
 
 /// RegrIntercept
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrIntercept {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14784,7 +11863,6 @@ pub struct RegrIntercept {
 
 /// RegrR2
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrR2 {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14792,7 +11870,6 @@ pub struct RegrR2 {
 
 /// RegrSxx
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrSxx {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14800,7 +11877,6 @@ pub struct RegrSxx {
 
 /// RegrSxy
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrSxy {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14808,7 +11884,6 @@ pub struct RegrSxy {
 
 /// RegrSyy
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrSyy {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14816,7 +11891,6 @@ pub struct RegrSyy {
 
 /// RegrSlope
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct RegrSlope {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14824,7 +11898,6 @@ pub struct RegrSlope {
 
 /// SafeAdd
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SafeAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14832,7 +11905,6 @@ pub struct SafeAdd {
 
 /// SafeDivide
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SafeDivide {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14840,7 +11912,6 @@ pub struct SafeDivide {
 
 /// SafeMultiply
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SafeMultiply {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14848,7 +11919,6 @@ pub struct SafeMultiply {
 
 /// SafeSubtract
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SafeSubtract {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14856,7 +11926,6 @@ pub struct SafeSubtract {
 
 /// SHA2
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SHA2 {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14865,7 +11934,6 @@ pub struct SHA2 {
 
 /// SHA2Digest
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SHA2Digest {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14874,7 +11942,6 @@ pub struct SHA2Digest {
 
 /// SortArray
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SortArray {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14885,7 +11952,6 @@ pub struct SortArray {
 
 /// SplitPart
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SplitPart {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14896,7 +11962,6 @@ pub struct SplitPart {
 
 /// SUBSTRING_INDEX(str, delim, count)
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SubstringIndex {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14907,7 +11972,6 @@ pub struct SubstringIndex {
 
 /// StandardHash
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StandardHash {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14916,7 +11980,6 @@ pub struct StandardHash {
 
 /// StrPosition
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StrPosition {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14929,7 +11992,6 @@ pub struct StrPosition {
 
 /// Search
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Search {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14945,7 +12007,6 @@ pub struct Search {
 
 /// SearchIp
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct SearchIp {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -14953,7 +12014,6 @@ pub struct SearchIp {
 
 /// StrToDate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StrToDate {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -14964,7 +12024,6 @@ pub struct StrToDate {
 
 /// StrToTime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StrToTime {
     pub this: Box<Expression>,
     pub format: String,
@@ -14978,7 +12037,6 @@ pub struct StrToTime {
 
 /// StrToUnix
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StrToUnix {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -14988,7 +12046,6 @@ pub struct StrToUnix {
 
 /// StrToMap
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct StrToMap {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15001,7 +12058,6 @@ pub struct StrToMap {
 
 /// NumberToStr
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct NumberToStr {
     pub this: Box<Expression>,
     pub format: String,
@@ -15011,7 +12067,6 @@ pub struct NumberToStr {
 
 /// FromBase
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct FromBase {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -15019,7 +12074,6 @@ pub struct FromBase {
 
 /// Stuff
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Stuff {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15031,7 +12085,6 @@ pub struct Stuff {
 
 /// TimeToStr
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeToStr {
     pub this: Box<Expression>,
     pub format: String,
@@ -15043,7 +12096,6 @@ pub struct TimeToStr {
 
 /// TimeStrToTime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimeStrToTime {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15052,7 +12104,6 @@ pub struct TimeStrToTime {
 
 /// TsOrDsAdd
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TsOrDsAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -15064,7 +12115,6 @@ pub struct TsOrDsAdd {
 
 /// TsOrDsDiff
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TsOrDsDiff {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -15074,7 +12124,6 @@ pub struct TsOrDsDiff {
 
 /// TsOrDsToDate
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TsOrDsToDate {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15085,7 +12134,6 @@ pub struct TsOrDsToDate {
 
 /// TsOrDsToTime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TsOrDsToTime {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15096,7 +12144,6 @@ pub struct TsOrDsToTime {
 
 /// Unhex
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Unhex {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15105,7 +12152,6 @@ pub struct Unhex {
 
 /// Uniform
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Uniform {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -15117,7 +12163,6 @@ pub struct Uniform {
 
 /// UnixToStr
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UnixToStr {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15126,7 +12171,6 @@ pub struct UnixToStr {
 
 /// UnixToTime
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct UnixToTime {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15145,7 +12189,6 @@ pub struct UnixToTime {
 
 /// Uuid
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Uuid {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
@@ -15157,7 +12200,6 @@ pub struct Uuid {
 
 /// TimestampFromParts
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimestampFromParts {
     #[serde(default)]
     pub zone: Option<Box<Expression>>,
@@ -15171,7 +12213,6 @@ pub struct TimestampFromParts {
 
 /// TimestampTzFromParts
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct TimestampTzFromParts {
     #[serde(default)]
     pub zone: Option<Box<Expression>>,
@@ -15179,7 +12220,6 @@ pub struct TimestampTzFromParts {
 
 /// Corr
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Corr {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -15189,7 +12229,6 @@ pub struct Corr {
 
 /// WidthBucket
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct WidthBucket {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15204,7 +12243,6 @@ pub struct WidthBucket {
 
 /// CovarSamp
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CovarSamp {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -15212,7 +12250,6 @@ pub struct CovarSamp {
 
 /// CovarPop
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct CovarPop {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -15220,7 +12257,6 @@ pub struct CovarPop {
 
 /// Week
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Week {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15229,7 +12265,6 @@ pub struct Week {
 
 /// XMLElement
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct XMLElement {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15240,7 +12275,6 @@ pub struct XMLElement {
 
 /// XMLGet
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct XMLGet {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
@@ -15250,7 +12284,6 @@ pub struct XMLGet {
 
 /// XMLTable
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct XMLTable {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15265,7 +12298,6 @@ pub struct XMLTable {
 
 /// XMLKeyValueOption
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct XMLKeyValueOption {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15274,7 +12306,6 @@ pub struct XMLKeyValueOption {
 
 /// Zipf
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Zipf {
     pub this: Box<Expression>,
     #[serde(default)]
@@ -15285,7 +12316,6 @@ pub struct Zipf {
 
 /// Merge
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Merge {
     pub this: Box<Expression>,
     pub using: Box<Expression>,
@@ -15303,7 +12333,6 @@ pub struct Merge {
 
 /// When
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct When {
     #[serde(default)]
     pub matched: Option<Box<Expression>>,
@@ -15316,7 +12345,6 @@ pub struct When {
 
 /// Wraps around one or more WHEN [NOT] MATCHED [...] clauses.
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct Whens {
     #[serde(default)]
     pub expressions: Vec<Expression>,
@@ -15324,85 +12352,8 @@ pub struct Whens {
 
 /// NextValueFor
 #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindings", derive(TS))]
 pub struct NextValueFor {
     pub this: Box<Expression>,
     #[serde(default)]
     pub order: Option<Box<Expression>>,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[cfg(feature = "bindings")]
-    fn export_typescript_types() {
-        // This test exports TypeScript types to the generated directory
-        // Run with: cargo test -p polyglot-sql --features bindings export_typescript_types
-        Expression::export_all(&ts_rs::Config::default())
-            .expect("Failed to export Expression types");
-    }
-
-    #[test]
-    fn test_simple_select_builder() {
-        let select = Select::new()
-            .column(Expression::star())
-            .from(Expression::Table(Box::new(TableRef::new("users"))));
-
-        assert_eq!(select.expressions.len(), 1);
-        assert!(select.from.is_some());
-    }
-
-    #[test]
-    fn test_expression_alias() {
-        let expr = Expression::column("id").alias("user_id");
-
-        match expr {
-            Expression::Alias(a) => {
-                assert_eq!(a.alias.name, "user_id");
-            }
-            _ => panic!("Expected Alias"),
-        }
-    }
-
-    #[test]
-    fn test_literal_creation() {
-        let num = Expression::number(42);
-        let str = Expression::string("hello");
-
-        match num {
-            Expression::Literal(lit) if matches!(lit.as_ref(), Literal::Number(_)) => {
-                let Literal::Number(n) = lit.as_ref() else {
-                    unreachable!()
-                };
-                assert_eq!(n, "42")
-            }
-            _ => panic!("Expected Number"),
-        }
-
-        match str {
-            Expression::Literal(lit) if matches!(lit.as_ref(), Literal::String(_)) => {
-                let Literal::String(s) = lit.as_ref() else {
-                    unreachable!()
-                };
-                assert_eq!(s, "hello")
-            }
-            _ => panic!("Expected String"),
-        }
-    }
-
-    #[test]
-    fn test_expression_sql() {
-        let expr = crate::parse_one("SELECT 1 + 2", crate::DialectType::Generic).unwrap();
-        assert_eq!(expr.sql(), "SELECT 1 + 2");
-    }
-
-    #[test]
-    fn test_expression_sql_for() {
-        let expr = crate::parse_one("SELECT IF(x > 0, 1, 0)", crate::DialectType::Generic).unwrap();
-        let sql = expr.sql_for(crate::DialectType::Generic);
-        // Generic mode normalizes IF() to CASE WHEN
-        assert!(sql.contains("CASE WHEN"), "Expected CASE WHEN in: {}", sql);
-    }
 }
