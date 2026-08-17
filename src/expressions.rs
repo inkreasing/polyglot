@@ -2099,11 +2099,11 @@ pub(crate) struct Identifier {
 }
 
 impl Identifier {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         todo!()
     }
 
-    pub fn quoted(name: impl Into<String>) -> Self {
+    pub fn quoted(name: String) -> Self {
         todo!()
     }
 
@@ -2127,20 +2127,20 @@ pub struct TableRef {
 }
 
 impl TableRef {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         todo!()
     }
 
     /// Create with a schema qualifier.
-    pub fn new_with_schema(name: impl Into<String>, schema: impl Into<String>) -> Self {
+    pub fn new_with_schema(name: String, schema: String) -> Self {
         todo!()
     }
 
     /// Create with catalog and schema qualifiers.
     pub fn new_with_catalog(
-        name: impl Into<String>,
-        schema: impl Into<String>,
-        catalog: impl Into<String>,
+        name: String,
+        schema: String,
+        catalog: String,
     ) -> Self {
         todo!()
     }
@@ -2150,11 +2150,11 @@ impl TableRef {
         todo!()
     }
 
-    pub fn with_alias(mut self, alias: impl Into<String>) -> Self {
+    pub fn with_alias(mut self, alias: String) -> Self {
         self
     }
 
-    pub fn with_schema(mut self, schema: impl Into<String>) -> Self {
+    pub fn with_schema(mut self, schema: String) -> Self {
         self
     }
 }
@@ -5479,7 +5479,7 @@ pub enum TeradataIndexKind {
 }
 
 impl CreateTable {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             on_cluster: None,
@@ -5667,7 +5667,7 @@ pub struct ColumnDef {
 }
 
 impl ColumnDef {
-    pub fn new(name: impl Into<String>, data_type: DataType) -> Self {
+    pub fn new(name: String, data_type: DataType) -> Self {
         Self {
             name: Identifier::new(name),
             data_type,
@@ -6075,7 +6075,7 @@ pub struct DropTable {
 }
 
 impl DropTable {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             names: vec![TableRef::new(name)],
             if_exists: false,
@@ -6176,7 +6176,7 @@ pub struct AlterTable {
 }
 
 impl AlterTable {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             actions: Vec::new(),
@@ -6429,7 +6429,7 @@ pub struct CreateIndex {
 }
 
 impl CreateIndex {
-    pub fn new(name: impl Into<String>, table: impl Into<String>) -> Self {
+    pub fn new(name: String, table: String) -> Self {
         Self {
             name: Identifier::new(name),
             table: TableRef::new(table),
@@ -6491,7 +6491,7 @@ pub struct DropIndex {
 }
 
 impl DropIndex {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             table: None,
@@ -6512,7 +6512,7 @@ pub struct ViewColumn {
 }
 
 impl ViewColumn {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: Identifier::new(name),
             comment: None,
@@ -6520,7 +6520,7 @@ impl ViewColumn {
         }
     }
 
-    pub fn with_comment(name: impl Into<String>, comment: impl Into<String>) -> Self {
+    pub fn with_comment(name: String, comment: String) -> Self {
         Self {
             name: Identifier::new(name),
             comment: Some(comment.into()),
@@ -6618,7 +6618,7 @@ pub struct CreateView {
 }
 
 impl CreateView {
-    pub fn new(name: impl Into<String>, query: Expression) -> Self {
+    pub fn new(name: String, query: Expression) -> Self {
         Self {
             name: TableRef::new(name),
             columns: Vec::new(),
@@ -6665,7 +6665,7 @@ pub struct DropView {
 }
 
 impl DropView {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             if_exists: false,
@@ -6736,7 +6736,7 @@ pub enum TruncateIdentity {
 }
 
 impl Truncate {
-    pub fn new(table: impl Into<String>) -> Self {
+    pub fn new(table: String) -> Self {
         Self {
             target: TruncateTarget::Table,
             if_exists: false,
@@ -6988,7 +6988,7 @@ pub enum AlterViewAction {
 }
 
 impl AlterView {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             actions: Vec::new(),
@@ -7021,7 +7021,7 @@ pub enum AlterIndexAction {
 }
 
 impl AlterIndex {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: Identifier::new(name),
             table: None,
@@ -7052,7 +7052,7 @@ pub struct CreateSchema {
 }
 
 impl CreateSchema {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: vec![Identifier::new(name)],
             if_not_exists: false,
@@ -7074,7 +7074,7 @@ pub struct DropSchema {
 }
 
 impl DropSchema {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: Identifier::new(name),
             if_exists: false,
@@ -7092,7 +7092,7 @@ pub struct DropNamespace {
 }
 
 impl DropNamespace {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: Identifier::new(name),
             if_exists: false,
@@ -7127,7 +7127,7 @@ pub enum DatabaseOption {
 }
 
 impl CreateDatabase {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: Identifier::new(name),
             if_not_exists: false,
@@ -7149,7 +7149,7 @@ pub struct DropDatabase {
 }
 
 impl DropDatabase {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: Identifier::new(name),
             if_exists: false,
@@ -7358,7 +7358,7 @@ pub enum FunctionSecurity {
 }
 
 impl CreateFunction {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             parameters: Vec::new(),
@@ -7402,7 +7402,7 @@ pub struct DropFunction {
 }
 
 impl DropFunction {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             parameters: None,
@@ -7443,7 +7443,7 @@ pub struct CreateProcedure {
 }
 
 impl CreateProcedure {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             parameters: Vec::new(),
@@ -7472,7 +7472,7 @@ pub struct DropProcedure {
 }
 
 impl DropProcedure {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             parameters: None,
@@ -7583,7 +7583,7 @@ pub enum SequenceBound {
 }
 
 impl CreateSequence {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             if_not_exists: false,
@@ -7617,7 +7617,7 @@ pub struct DropSequence {
 }
 
 impl DropSequence {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             if_exists: false,
@@ -7642,7 +7642,7 @@ pub struct AlterSequence {
 }
 
 impl AlterSequence {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             if_exists: false,
@@ -7732,7 +7732,7 @@ pub struct TriggerReferencing {
 }
 
 impl CreateTrigger {
-    pub fn new(name: impl Into<String>, table: impl Into<String>) -> Self {
+    pub fn new(name: String, table: String) -> Self {
         Self {
             name: Identifier::new(name),
             table: TableRef::new(table),
@@ -7742,7 +7742,7 @@ impl CreateTrigger {
             when: None,
             when_paren: false,
             body: TriggerBody::Execute {
-                function: TableRef::new(""),
+                function: TableRef::new(String::new()),
                 args: Vec::new(),
             },
             or_replace: false,
@@ -7765,7 +7765,7 @@ pub struct DropTrigger {
 }
 
 impl DropTrigger {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: Identifier::new(name),
             table: None,
@@ -7826,7 +7826,7 @@ pub struct DomainConstraint {
 }
 
 impl CreateType {
-    pub fn new_enum(name: impl Into<String>, values: Vec<String>) -> Self {
+    pub fn new_enum(name: String, values: Vec<String>) -> Self {
         Self {
             name: TableRef::new(name),
             definition: TypeDefinition::Enum(values),
@@ -7834,7 +7834,7 @@ impl CreateType {
         }
     }
 
-    pub fn new_composite(name: impl Into<String>, attributes: Vec<TypeAttribute>) -> Self {
+    pub fn new_composite(name: String, attributes: Vec<TypeAttribute>) -> Self {
         Self {
             name: TableRef::new(name),
             definition: TypeDefinition::Composite(attributes),
@@ -7852,7 +7852,7 @@ pub struct DropType {
 }
 
 impl DropType {
-    pub fn new(name: impl Into<String>) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name: TableRef::new(name),
             if_exists: false,
@@ -7954,7 +7954,7 @@ pub struct Show {
 }
 
 impl Show {
-    pub fn new(this: impl Into<String>) -> Self {
+    pub fn new(this: String) -> Self {
         Self {
             this: this.into(),
             terse: false,
