@@ -1,18 +1,14 @@
 pub enum Expression {
-    // Literals
     Literal(Box<Literal>),
     Boolean(BooleanLiteral),
     Null(Null),
 
-    // Identifiers
     Identifier(Identifier),
     Column(Box<Column>),
     Table(Box<TableRef>),
     Star(Star),
-    /// Snowflake braced wildcard syntax: {*}, {tbl.*}, {* EXCLUDE (...)}, {* ILIKE '...'}
     BracedWildcard(Box<Expression>),
 
-    // Queries
     Select(Box<Select>),
     Union(Box<Union>),
     Intersect(Box<Intersect>),
@@ -28,7 +24,6 @@ pub enum Expression {
     UsingData(Box<UsingData>),
     XmlNamespace(Box<XmlNamespace>),
 
-    // DML
     Insert(Box<Insert>),
     Update(Box<Update>),
     Delete(Box<Delete>),
@@ -37,13 +32,11 @@ pub enum Expression {
     StageReference(Box<StageReference>),
     TryCatch(Box<TryCatch>),
 
-    // Expressions
     Alias(Box<Alias>),
     Cast(Box<Cast>),
     Collation(Box<CollationExpr>),
     Case(Box<Case>),
 
-    // Binary operations
     And(Box<BinaryOp>),
     Or(Box<BinaryOp>),
     Add(Box<BinaryOp>),
@@ -59,49 +52,42 @@ pub enum Expression {
     Gte(Box<BinaryOp>),
     Like(Box<LikeOp>),
     ILike(Box<LikeOp>),
-    /// SQLite MATCH operator (FTS)
     Match(Box<BinaryOp>),
     BitwiseAnd(Box<BinaryOp>),
     BitwiseOr(Box<BinaryOp>),
     BitwiseXor(Box<BinaryOp>),
     Concat(Box<BinaryOp>),
-    Adjacent(Box<BinaryOp>),   // PostgreSQL range adjacency operator (-|-)
-    TsMatch(Box<BinaryOp>),    // PostgreSQL text search match operator (@@)
-    PropertyEQ(Box<BinaryOp>), // := assignment operator (MySQL @var := val, DuckDB named args)
+    Adjacent(Box<BinaryOp>),  
+    TsMatch(Box<BinaryOp>),   
+    PropertyEQ(Box<BinaryOp>),
 
-    // PostgreSQL array/JSONB operators
-    ArrayContainsAll(Box<BinaryOp>), // @> operator (array contains all)
-    ArrayContainedBy(Box<BinaryOp>), // <@ operator (array contained by)
-    ArrayOverlaps(Box<BinaryOp>),    // && operator (array overlaps)
-    JSONBContainsAllTopKeys(Box<BinaryOp>), // ?& operator (JSONB contains all keys)
-    JSONBContainsAnyTopKeys(Box<BinaryOp>), // ?| operator (JSONB contains any key)
-    JSONBDeleteAtPath(Box<BinaryOp>), // #- operator (JSONB delete at path)
-    ExtendsLeft(Box<BinaryOp>),      // &< operator (PostgreSQL range extends left)
-    ExtendsRight(Box<BinaryOp>),     // &> operator (PostgreSQL range extends right)
+    ArrayContainsAll(Box<BinaryOp>),
+    ArrayContainedBy(Box<BinaryOp>),
+    ArrayOverlaps(Box<BinaryOp>),   
+    JSONBContainsAllTopKeys(Box<BinaryOp>),
+    JSONBContainsAnyTopKeys(Box<BinaryOp>),
+    JSONBDeleteAtPath(Box<BinaryOp>),
+    ExtendsLeft(Box<BinaryOp>),     
+    ExtendsRight(Box<BinaryOp>),    
 
-    // Unary operations
     Not(Box<UnaryOp>),
     Neg(Box<UnaryOp>),
     BitwiseNot(Box<UnaryOp>),
 
-    // Predicates
     In(Box<In>),
     Between(Box<Between>),
     IsNull(Box<IsNull>),
     IsTrue(Box<IsTrueFalse>),
     IsFalse(Box<IsTrueFalse>),
     IsJson(Box<IsJson>),
-    Is(Box<BinaryOp>), // General IS expression (e.g., a IS ?)
+    Is(Box<BinaryOp>),
     Exists(Box<Exists>),
-    /// MySQL MEMBER OF operator: expr MEMBER OF(json_array)
     MemberOf(Box<BinaryOp>),
 
-    // Functions
     Function(Box<Function>),
     AggregateFunction(Box<AggregateFunction>),
     WindowFunction(Box<WindowFunction>),
 
-    // Clauses
     From(Box<From>),
     Join(Box<Join>),
     JoinedTable(Box<JoinedTable>),
@@ -121,34 +107,26 @@ pub enum Expression {
     Hint(Box<Hint>),
     Pseudocolumn(Pseudocolumn),
 
-    // Oracle hierarchical queries (CONNECT BY)
     Connect(Box<Connect>),
     Prior(Box<Prior>),
     ConnectByRoot(Box<ConnectByRoot>),
 
-    // Pattern matching (MATCH_RECOGNIZE)
     MatchRecognize(Box<MatchRecognize>),
 
-    // Order expressions
     Ordered(Box<Ordered>),
 
-    // Window specifications
     Window(Box<WindowSpec>),
     Over(Box<Over>),
     WithinGroup(Box<WithinGroup>),
 
-    // Data types
     DataType(DataType),
 
-    // Arrays and structs
     Array(Box<Array>),
     Struct(Box<Struct>),
     Tuple(Box<Tuple>),
 
-    // Interval
     Interval(Box<Interval>),
 
-    // String functions
     ConcatWs(Box<ConcatWs>),
     Substring(Box<SubstringFunc>),
     Upper(Box<UnaryFunc>),
@@ -170,7 +148,6 @@ pub enum Expression {
     RegexpExtract(Box<RegexpExtractFunc>),
     Overlay(Box<OverlayFunc>),
 
-    // Math functions
     Abs(Box<UnaryFunc>),
     Round(Box<RoundFunc>),
     Floor(Box<FloorFunc>),
@@ -185,7 +162,6 @@ pub enum Expression {
     Greatest(Box<VarArgFunc>),
     Least(Box<VarArgFunc>),
 
-    // Date/time functions
     CurrentDate(CurrentDate),
     CurrentTime(CurrentTime),
     CurrentTimestamp(CurrentTimestamp),
@@ -215,7 +191,6 @@ pub enum Expression {
     YearOfWeek(Box<UnaryFunc>),
     YearOfWeekIso(Box<UnaryFunc>),
 
-    // Control flow functions
     Coalesce(Box<VarArgFunc>),
     NullIf(Box<BinaryFunc>),
     IfFunc(Box<IfFunc>),
@@ -223,11 +198,9 @@ pub enum Expression {
     Nvl(Box<BinaryFunc>),
     Nvl2(Box<Nvl2Func>),
 
-    // Type conversion
     TryCast(Box<Cast>),
     SafeCast(Box<Cast>),
 
-    // Typed aggregate functions
     Count(Box<CountFunc>),
     Sum(Box<AggFunc>),
     Avg(Box<AggFunc>),
@@ -262,7 +235,6 @@ pub enum Expression {
     ArrayUniqueAgg(Box<AggFunc>),
     BoolXorAgg(Box<AggFunc>),
 
-    // Typed window functions
     RowNumber(RowNumber),
     Rank(Rank),
     DenseRank(DenseRank),
@@ -277,7 +249,6 @@ pub enum Expression {
     PercentileCont(Box<PercentileFunc>),
     PercentileDisc(Box<PercentileFunc>),
 
-    // Additional string functions
     Contains(Box<BinaryFunc>),
     StartsWith(Box<BinaryFunc>),
     EndsWith(Box<BinaryFunc>),
@@ -285,7 +256,6 @@ pub enum Expression {
     Initcap(Box<UnaryFunc>),
     Ascii(Box<UnaryFunc>),
     Chr(Box<UnaryFunc>),
-    /// MySQL CHAR function with multiple args and optional USING charset
     CharFunc(Box<CharFunc>),
     Soundex(Box<UnaryFunc>),
     Levenshtein(Box<BinaryFunc>),
@@ -294,7 +264,6 @@ pub enum Expression {
     LowerHex(Box<UnaryFunc>),
     Unicode(Box<UnaryFunc>),
 
-    // Additional math functions
     ModFunc(Box<BinaryFunc>),
     Random(Random),
     Rand(Box<Rand>),
@@ -313,10 +282,8 @@ pub enum Expression {
     IsInf(Box<UnaryFunc>),
     IntDiv(Box<BinaryFunc>),
 
-    // Control flow
     Decode(Box<DecodeFunc>),
 
-    // Additional date/time functions
     DateFormat(Box<DateFormatFunc>),
     FormatDate(Box<DateFormatFunc>),
     Year(Box<UnaryFunc>),
@@ -344,17 +311,13 @@ pub enum Expression {
     TimestampTrunc(Box<DateTruncFunc>),
     TimeStrToUnix(Box<UnaryFunc>),
 
-    // Session/User functions
     SessionUser(SessionUser),
 
-    // Hash/Crypto functions
     SHA(Box<UnaryFunc>),
     SHA1Digest(Box<UnaryFunc>),
 
-    // Time conversion functions
     TimeToUnix(Box<UnaryFunc>),
 
-    // Array functions
     ArrayFunc(Box<ArrayConstructor>),
     ArrayLength(Box<UnaryFunc>),
     ArraySize(Box<UnaryFunc>),
@@ -387,12 +350,10 @@ pub enum Expression {
     ToArray(Box<UnaryFunc>),
     StarMap(Box<BinaryFunc>),
 
-    // Struct functions
     StructFunc(Box<StructConstructor>),
     StructExtract(Box<StructExtractFunc>),
     NamedStruct(Box<NamedStructFunc>),
 
-    // Map functions
     MapFunc(Box<MapConstructor>),
     MapFromEntries(Box<UnaryFunc>),
     MapFromArrays(Box<BinaryFunc>),
@@ -404,10 +365,8 @@ pub enum Expression {
     TransformKeys(Box<TransformFunc>),
     TransformValues(Box<TransformFunc>),
 
-    // Exasol: function call with EMITS clause
     FunctionEmits(Box<FunctionEmits>),
 
-    // JSON functions
     JsonExtract(Box<JsonExtractFunc>),
     JsonExtractScalar(Box<JsonExtractFunc>),
     JsonExtractPath(Box<JsonPathFunc>),
@@ -427,21 +386,16 @@ pub enum Expression {
     JsonArrayAgg(Box<JsonArrayAggFunc>),
     JsonObjectAgg(Box<JsonObjectAggFunc>),
 
-    // Type casting/conversion
     Convert(Box<ConvertFunc>),
     Typeof(Box<UnaryFunc>),
 
-    // Additional expressions
     Lambda(Box<LambdaExpr>),
     Parameter(Box<Parameter>),
     Placeholder(Placeholder),
     NamedArgument(Box<NamedArgument>),
-    /// TABLE ref or MODEL ref used as a function argument (BigQuery)
-    /// e.g., GAP_FILL(TABLE device_data, ...) or ML.PREDICT(MODEL mydataset.mymodel, ...)
     TableArgument(Box<TableArgument>),
     SqlComment(Box<SqlComment>),
 
-    // Additional predicates
     NullSafeEq(Box<BinaryOp>),
     NullSafeNeq(Box<BinaryOp>),
     Glob(Box<BinaryOp>),
@@ -450,20 +404,17 @@ pub enum Expression {
     All(Box<QuantifiedExpr>),
     Overlaps(Box<OverlapsExpr>),
 
-    // Bitwise operations
     BitwiseLeftShift(Box<BinaryOp>),
     BitwiseRightShift(Box<BinaryOp>),
     BitwiseAndAgg(Box<AggFunc>),
     BitwiseOrAgg(Box<AggFunc>),
     BitwiseXorAgg(Box<AggFunc>),
 
-    // Array/struct/map access
     Subscript(Box<Subscript>),
     Dot(Box<DotAccess>),
     MethodCall(Box<MethodCall>),
     ArraySlice(Box<ArraySlice>),
 
-    // DDL statements
     CreateTable(Box<CreateTable>),
     DropTable(Box<DropTable>),
     Undrop(Box<Undrop>),
@@ -486,7 +437,6 @@ pub enum Expression {
     Revoke(Box<Revoke>),
     Comment(Box<Comment>),
     SetStatement(Box<SetStatement>),
-    // Phase 4: Additional DDL statements
     CreateSchema(Box<CreateSchema>),
     DropSchema(Box<DropSchema>),
     DropNamespace(Box<DropNamespace>),
@@ -507,28 +457,19 @@ pub enum Expression {
     Describe(Box<Describe>),
     Show(Box<Show>),
 
-    // Transaction and other commands
     Command(Box<Command>),
     Kill(Box<Kill>),
-    /// PREPARE statement (PostgreSQL/generic prepared statement definition)
     Prepare(Box<PrepareStatement>),
-    /// EXEC/EXECUTE statement (TSQL stored procedure call)
     Execute(Box<ExecuteStatement>),
 
-    /// Snowflake CREATE TASK statement
     CreateTask(Box<CreateTask>),
 
-    // Placeholder for unparsed/raw SQL
     Raw(Raw),
 
-    // Paren for grouping
     Paren(Box<Paren>),
 
-    // Expression with trailing comments (for round-trip preservation)
     Annotated(Box<Annotated>),
 
-    // === BATCH GENERATED EXPRESSION TYPES ===
-    // Generated from Python sqlglot expressions.py
     Refresh(Box<Refresh>),
     LockingStatement(Box<LockingStatement>),
     SequenceProperties(Box<SequenceProperties>),
@@ -544,7 +485,6 @@ pub enum Expression {
     Heredoc(Box<Heredoc>),
     SetItem(Box<SetItem>),
     QueryBand(Box<QueryBand>),
-//     UserDefinedFunction(Box<UserDefinedFunction>),
     RecursiveWithSearch(Box<RecursiveWithSearch>),
     ProjectionDef(Box<ProjectionDef>),
     TableAlias(Box<TableAlias>),
@@ -685,13 +625,11 @@ pub enum Expression {
     ReturnsProperty(Box<ReturnsProperty>),
     RowFormatProperty(Box<RowFormatProperty>),
     RowFormatDelimitedProperty(Box<RowFormatDelimitedProperty>),
-//     RowFormatSerdeProperty(Box<RowFormatSerdeProperty>),
     QueryTransform(Box<QueryTransform>),
     SampleProperty(Box<SampleProperty>),
     SecurityProperty(Box<SecurityProperty>),
     SchemaCommentProperty(Box<SchemaCommentProperty>),
     SemanticView(Box<SemanticView>),
-//     SerdeProperties(Box<SerdeProperties>),
     SetProperty(Box<SetProperty>),
     SharingProperty(Box<SharingProperty>),
     SetConfigProperty(Box<SetConfigProperty>),
@@ -1031,12 +969,9 @@ pub enum Expression {
     When(Box<When>),
     Whens(Box<Whens>),
     NextValueFor(Box<NextValueFor>),
-    /// RETURN statement (DuckDB stored procedures)
     ReturnStmt(Box<Expression>),
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-// #[serde(tag = "literal_type", content = "value", rename_all = "snake_case")]
 pub enum Literal {
     String(String),
 }
@@ -1055,16 +990,12 @@ impl Literal {
     }
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BooleanLiteral {
     pub value: bool,
 }
 
-/// NULL literal
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Null;
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Identifier {
     name: String,
 }
@@ -1087,12 +1018,10 @@ impl Identifier {
     }
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Column {
     join_mark: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableRef {
     pub alias_explicit_as: bool,
 }
@@ -1102,12 +1031,10 @@ impl TableRef {
         todo!()
     }
 
-    /// Create with a schema qualifier.
     pub fn new_with_schema(name: String, schema: String) -> Self {
         todo!()
     }
 
-    /// Create with catalog and schema qualifiers.
     pub fn new_with_catalog(
         name: String,
         schema: String,
@@ -1116,7 +1043,6 @@ impl TableRef {
         todo!()
     }
 
-    /// Create from an Identifier, preserving the quoted flag
     pub fn from_identifier(name: Identifier) -> Self {
         todo!()
     }
@@ -1130,12 +1056,10 @@ impl TableRef {
     }
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Star {
     pub trailing_comments: Vec<String>,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Select {
     pub option: Option<String>,
 }
@@ -1184,83 +1108,61 @@ impl Default for Select {
     }
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Union {
     pub all: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Intersect {
     pub all: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Except {
     pub all: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SelectInto {
     pub temporary: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Subquery {
     pub alias_explicit_as: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PipeOperator {
     pub this: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Values {
     pub alias: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pivot {
     pub unpivot: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Unpivot {
     pub value_column_parenthesized: bool,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PivotAlias ();
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PreWhere ();
 
-/// STREAM definition (Snowflake) - for change data capture
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Stream {
     pub this: Expression,
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub on: Option<Expression>,
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_initial_rows: Option<bool>,
 }
 
-/// USING DATA clause for data import statements
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UsingData {
     pub this: Expression,
 }
 
-/// XML Namespace declaration
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct XmlNamespace {
     pub this: Expression,
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub alias: Option<Identifier>,
 }
 
-/// ROW FORMAT clause for Hive/Spark
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RowFormat {
     pub delimited: bool,
     pub fields_terminated_by: Option<String>,
@@ -1270,318 +1172,143 @@ pub struct RowFormat {
     pub null_defined_as: Option<String>,
 }
 
-/// Directory insert for INSERT OVERWRITE DIRECTORY (Hive/Spark)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DirectoryInsert {
     pub local: bool,
     pub path: String,
     pub row_format: Option<RowFormat>,
-    /// STORED AS clause (e.g., TEXTFILE, ORC, PARQUET)
-//     #[serde(default)]
     pub stored_as: Option<String>,
 }
 
-/// INSERT statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Insert {
     pub table: TableRef,
     pub columns: Vec<Identifier>,
     pub values: Vec<Vec<Expression>>,
     pub query: Option<Expression>,
-    /// INSERT OVERWRITE for Hive/Spark
     pub overwrite: bool,
-    /// PARTITION clause for Hive/Spark
     pub partition: Vec<(Identifier, Option<Expression>)>,
-    /// INSERT OVERWRITE DIRECTORY for Hive/Spark
-//     #[serde(default)]
     pub directory: Option<DirectoryInsert>,
-    /// RETURNING clause (PostgreSQL, SQLite)
-//     #[serde(default)]
     pub returning: Vec<Expression>,
-    /// OUTPUT clause (TSQL)
-//     #[serde(default)]
     pub output: Option<OutputClause>,
-    /// ON CONFLICT clause (PostgreSQL, SQLite)
-//     #[serde(default)]
     pub on_conflict: Option<Box<Expression>>,
-    /// Leading comments before the statement
-//     #[serde(default)]
     pub leading_comments: Vec<String>,
-    /// IF EXISTS clause (Hive)
-//     #[serde(default)]
     pub if_exists: bool,
-    /// WITH clause (CTEs)
-//     #[serde(default)]
     pub with: Option<With>,
-    /// INSERT IGNORE (MySQL) - ignore duplicate key errors
-//     #[serde(default)]
     pub ignore: bool,
-    /// Source alias for VALUES clause (MySQL): VALUES (1, 2) AS new_data
-//     #[serde(default)]
     pub source_alias: Option<Identifier>,
-    /// Table alias (PostgreSQL): INSERT INTO table AS t(...)
-//     #[serde(default)]
     pub alias: Option<Identifier>,
-    /// Whether the alias uses explicit AS keyword
-//     #[serde(default)]
     pub alias_explicit_as: bool,
-    /// DEFAULT VALUES (PostgreSQL): INSERT INTO t DEFAULT VALUES
-//     #[serde(default)]
     pub default_values: bool,
-    /// BY NAME modifier (DuckDB): INSERT INTO x BY NAME SELECT ...
-//     #[serde(default)]
     pub by_name: bool,
-    /// SQLite conflict action: INSERT OR ABORT|FAIL|IGNORE|REPLACE|ROLLBACK INTO ...
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conflict_action: Option<String>,
-    /// MySQL/SQLite REPLACE INTO statement (treat like INSERT)
-//     #[serde(default)]
     pub is_replace: bool,
-    /// Oracle-style hint: `INSERT <hint> INTO ...` (for example Oracle APPEND hints)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hint: Option<Hint>,
-    /// REPLACE WHERE clause (Databricks): INSERT INTO a REPLACE WHERE cond VALUES ...
-//     #[serde(default)]
     pub replace_where: Option<Box<Expression>>,
-    /// Source table (Hive/Spark): INSERT OVERWRITE TABLE target TABLE source
-//     #[serde(default)]
     pub source: Option<Box<Expression>>,
-    /// ClickHouse: INSERT INTO FUNCTION func_name(...) - the function call
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub function_target: Option<Box<Expression>>,
-    /// ClickHouse: PARTITION BY expr
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_by: Option<Box<Expression>>,
-    /// ClickHouse: SETTINGS key = val, ...
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings: Vec<Expression>,
 }
 
-/// OUTPUT clause (TSQL) - used in INSERT, UPDATE, DELETE
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OutputClause {
-    /// Columns/expressions to output
     pub columns: Vec<Expression>,
-    /// Optional INTO target table or table variable
-//     #[serde(default)]
     pub into_table: Option<Expression>,
 }
 
-/// UPDATE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Update {
     pub table: TableRef,
-//     #[serde(default)]
     pub hint: Option<Hint>,
-    /// Additional tables for multi-table UPDATE (MySQL syntax)
-//     #[serde(default)]
     pub extra_tables: Vec<TableRef>,
-    /// JOINs attached to the table list (MySQL multi-table syntax)
-//     #[serde(default)]
     pub table_joins: Vec<Join>,
     pub set: Vec<(Identifier, Expression)>,
     pub from_clause: Option<From>,
-    /// JOINs after FROM clause (PostgreSQL, Snowflake, SQL Server syntax)
-//     #[serde(default)]
     pub from_joins: Vec<Join>,
     pub where_clause: Option<Where>,
-    /// RETURNING clause (PostgreSQL, SQLite)
-//     #[serde(default)]
     pub returning: Vec<Expression>,
-    /// OUTPUT clause (TSQL)
-//     #[serde(default)]
     pub output: Option<OutputClause>,
-    /// WITH clause (CTEs)
-//     #[serde(default)]
     pub with: Option<With>,
-    /// Leading comments before the statement
-//     #[serde(default)]
     pub leading_comments: Vec<String>,
-    /// LIMIT clause (MySQL)
-//     #[serde(default)]
     pub limit: Option<Expression>,
-    /// ORDER BY clause (MySQL)
-//     #[serde(default)]
     pub order_by: Option<OrderBy>,
-    /// Whether FROM clause appears before SET (Snowflake syntax)
-//     #[serde(default)]
     pub from_before_set: bool,
 }
 
-/// DELETE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Delete {
     pub table: TableRef,
-//     #[serde(default)]
     pub hint: Option<Hint>,
-    /// ClickHouse: ON CLUSTER clause for distributed DDL
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_cluster: Option<OnCluster>,
-    /// Optional alias for the table
     pub alias: Option<Identifier>,
-    /// Whether the alias was declared with explicit AS keyword
-//     #[serde(default)]
     pub alias_explicit_as: bool,
-    /// PostgreSQL/DuckDB USING clause - additional tables to join
     pub using: Vec<TableRef>,
     pub where_clause: Option<Where>,
-    /// OUTPUT clause (TSQL)
-//     #[serde(default)]
     pub output: Option<OutputClause>,
-    /// Leading comments before the statement
-//     #[serde(default)]
     pub leading_comments: Vec<String>,
-    /// WITH clause (CTEs)
-//     #[serde(default)]
     pub with: Option<With>,
-    /// LIMIT clause (MySQL)
-//     #[serde(default)]
     pub limit: Option<Expression>,
-    /// ORDER BY clause (MySQL)
-//     #[serde(default)]
     pub order_by: Option<OrderBy>,
-    /// RETURNING clause (PostgreSQL)
-//     #[serde(default)]
     pub returning: Vec<Expression>,
-    /// MySQL multi-table DELETE: DELETE t1, t2 FROM ... or DELETE FROM t1, t2 USING ...
-    /// These are the target tables to delete from
-//     #[serde(default)]
     pub tables: Vec<TableRef>,
-    /// True if tables were after FROM keyword (DELETE FROM t1, t2 USING syntax)
-    /// False if tables were before FROM keyword (DELETE t1, t2 FROM syntax)
-//     #[serde(default)]
     pub tables_from_using: bool,
-    /// JOINs in MySQL multi-table DELETE: DELETE t1 FROM t1 LEFT JOIN t2 ...
-//     #[serde(default)]
     pub joins: Vec<Join>,
-    /// FORCE INDEX hint (MySQL): DELETE FROM t FORCE INDEX (idx)
-//     #[serde(default)]
     pub force_index: Option<String>,
-    /// BigQuery-style DELETE without FROM keyword: DELETE table WHERE ...
-//     #[serde(default)]
     pub no_from: bool,
 }
 
-/// COPY statement (Snowflake, PostgreSQL, DuckDB, TSQL)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CopyStmt {
-    /// Target table or query
     pub this: Expression,
-    /// True for FROM (loading into table), false for TO (exporting)
     pub kind: bool,
-    /// Source/destination file(s) or stage
     pub files: Vec<Expression>,
-    /// Copy parameters
-//     #[serde(default)]
     pub params: Vec<CopyParameter>,
-    /// Credentials for external access
-//     #[serde(default)]
     pub credentials: Option<Box<Credentials>>,
-    /// Whether the INTO keyword was used (COPY INTO vs COPY)
-//     #[serde(default)]
     pub is_into: bool,
-    /// Whether parameters are wrapped in WITH (...) syntax
-//     #[serde(default)]
     pub with_wrapped: bool,
 }
 
-/// COPY parameter (e.g., FILE_FORMAT = CSV or FORMAT PARQUET)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CopyParameter {
     pub name: String,
     pub value: Option<Expression>,
     pub values: Vec<Expression>,
-    /// Whether the parameter used = sign (TSQL: KEY = VALUE vs DuckDB: KEY VALUE)
-//     #[serde(default)]
     pub eq: bool,
 }
 
-/// Credentials for external access (S3, Azure, etc.)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Credentials {
     pub credentials: Vec<(String, String)>,
     pub encryption: Option<String>,
     pub storage: Option<String>,
 }
 
-/// PUT statement (Snowflake)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PutStmt {
-    /// Source file path
     pub source: String,
-    /// Whether source was quoted in the original SQL
-//     #[serde(default)]
     pub source_quoted: bool,
-    /// Target stage
     pub target: Expression,
-    /// PUT parameters
-//     #[serde(default)]
     pub params: Vec<CopyParameter>,
 }
 
-/// Stage reference (Snowflake) - @stage_name or @namespace.stage/path
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StageReference {
-    /// Stage name including @ prefix (e.g., "@mystage", "@namespace.mystage")
     pub name: String,
-    /// Optional path within the stage (e.g., "/path/to/file.csv")
-//     #[serde(default)]
     pub path: Option<String>,
-    /// Optional FILE_FORMAT parameter
-//     #[serde(default)]
     pub file_format: Option<Expression>,
-    /// Optional PATTERN parameter
-//     #[serde(default)]
     pub pattern: Option<String>,
-    /// Whether the stage reference was originally quoted (e.g., '@mystage')
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub quoted: bool,
 }
 
-/// Historical data / Time travel (Snowflake) - BEFORE (STATEMENT => ...) or AT (TIMESTAMP => ...)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HistoricalData {
-    /// The time travel kind: "BEFORE", "AT", or "END" (as an Identifier expression)
     pub this: Box<Expression>,
-    /// The time travel type: "STATEMENT", "TIMESTAMP", "OFFSET", "STREAM", or "VERSION"
     pub kind: String,
-    /// The expression value (e.g., the statement ID or timestamp)
     pub expression: Box<Expression>,
 }
 
-/// Represent an aliased expression (`expr AS name`).
-///
-/// Used for column aliases in select-lists, table aliases on subqueries,
-/// and column alias lists on table-valued expressions (e.g. `AS t(c1, c2)`).
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Alias {
-    /// The expression being aliased.
     pub this: Expression,
-    /// The alias name (required for simple aliases, optional when only column aliases provided)
     pub alias: Identifier,
-    /// Optional column aliases for table-valued functions: AS t(col1, col2) or AS (col1, col2)
-//     #[serde(default)]
     pub column_aliases: Vec<Identifier>,
-    /// Whether AS keyword was explicitly used for the alias.
-//     #[serde(default)]
     pub alias_explicit_as: bool,
-    /// Original alias keyword spelling, e.g. `AS` vs `as`.
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub alias_keyword: Option<String>,
-    /// Comments that appeared between the expression and AS keyword
-//     #[serde(default)]
     pub pre_alias_comments: Vec<String>,
-    /// Trailing comments that appeared after the alias
-//     #[serde(default)]
     pub trailing_comments: Vec<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
 impl Alias {
-    /// Create a simple alias
     pub fn new(this: Expression, alias: Identifier) -> Self {
         Self {
             this,
@@ -1595,7 +1322,6 @@ impl Alias {
         }
     }
 
-    /// Create an alias with column aliases only (no table alias name)
     pub fn with_columns(this: Expression, column_aliases: Vec<Identifier>) -> Self {
         Self {
             this,
@@ -1610,94 +1336,37 @@ impl Alias {
     }
 }
 
-/// Represent a type cast expression.
-///
-/// Covers both the standard `CAST(expr AS type)` syntax and the PostgreSQL
-/// shorthand `expr::type`. Also used as the payload for `TryCast` and
-/// `SafeCast` variants. Supports optional FORMAT (BigQuery) and DEFAULT ON
-/// CONVERSION ERROR (Oracle) clauses.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Cast {
-    /// The expression being cast.
     pub this: Expression,
-    /// The target data type.
     pub to: DataType,
-//     #[serde(default)]
     pub trailing_comments: Vec<String>,
-    /// Whether PostgreSQL `::` syntax was used (true) vs CAST() function (false)
-//     #[serde(default)]
     pub double_colon_syntax: bool,
-    /// FORMAT clause for BigQuery: CAST(x AS STRING FORMAT 'format_string')
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub format: Option<Box<Expression>>,
-    /// DEFAULT value ON CONVERSION ERROR (Oracle): CAST(x AS type DEFAULT val ON CONVERSION ERROR)
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub default: Option<Box<Expression>>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-///// COLLATE expression: expr COLLATE 'collation_name' or expr COLLATE collation_name
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CollationExpr {
     pub this: Expression,
     pub collation: String,
-    /// True if the collation was single-quoted in the original SQL (string literal)
-//     #[serde(default)]
     pub quoted: bool,
-    /// True if the collation was double-quoted in the original SQL (identifier)
-//     #[serde(default)]
     pub double_quoted: bool,
 }
 
-/// Represent a CASE expression (both simple and searched forms).
-///
-/// When `operand` is `Some`, this is a simple CASE (`CASE x WHEN 1 THEN ...`).
-/// When `operand` is `None`, this is a searched CASE (`CASE WHEN x > 0 THEN ...`).
-/// Each entry in `whens` is a `(condition, result)` pair.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Case {
-    /// The operand for simple CASE, or `None` for searched CASE.
     pub operand: Option<Expression>,
-    /// Pairs of (WHEN condition, THEN result).
     pub whens: Vec<(Expression, Expression)>,
-    /// Optional ELSE result.
     pub else_: Option<Expression>,
-    /// Comments from the CASE keyword (emitted after END)
-//     #[serde(default)]
-//     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// Represent a binary operation (two operands separated by an operator).
-///
-/// This is the shared payload struct for all binary operator variants in the
-/// [`Expression`] enum: arithmetic (`Add`, `Sub`, `Mul`, `Div`, `Mod`),
-/// comparison (`Eq`, `Neq`, `Lt`, `Gt`, etc.), logical (`And`, `Or`),
-/// bitwise, and dialect-specific operators. Comment fields enable round-trip
-/// preservation of inline comments around operators.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BinaryOp {
     pub left: Expression,
     pub right: Expression,
-    /// Comments after the left operand (before the operator)
-//     #[serde(default)]
     pub left_comments: Vec<String>,
-    /// Comments after the operator (before the right operand)
-//     #[serde(default)]
     pub operator_comments: Vec<String>,
-    /// Comments after the right operand
-//     #[serde(default)]
     pub trailing_comments: Vec<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
@@ -1714,20 +1383,11 @@ impl BinaryOp {
     }
 }
 
-/// LIKE/ILIKE operation with optional ESCAPE clause and quantifier (ANY/ALL)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LikeOp {
     pub left: Expression,
     pub right: Expression,
-    /// ESCAPE character/expression
-//     #[serde(default)]
     pub escape: Option<Expression>,
-    /// Quantifier: ANY, ALL, or SOME
-//     #[serde(default)]
     pub quantifier: Option<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
@@ -1753,16 +1413,8 @@ impl LikeOp {
     }
 }
 
-/// Represent a unary operation (single operand with a prefix operator).
-///
-/// Shared payload for `Not`, `Neg`, and `BitwiseNot` variants.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UnaryOp {
-    /// The operand expression.
     pub this: Expression,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
@@ -1775,245 +1427,109 @@ impl UnaryOp {
     }
 }
 
-/// Represent an IN predicate (`x IN (1, 2, 3)` or `x IN (SELECT ...)`).
-///
-/// Either `expressions` (a value list) or `query` (a subquery) is populated,
-/// but not both. When `not` is true, the predicate is `NOT IN`.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct In {
-    /// The expression being tested.
     pub this: Expression,
-    /// The value list (mutually exclusive with `query`).
     pub expressions: Vec<Expression>,
-    /// A subquery (mutually exclusive with `expressions`).
     pub query: Option<Expression>,
-    /// Whether this is NOT IN.
     pub not: bool,
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub global: bool,
-    /// BigQuery: IN UNNEST(expr)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unnest: Option<Box<Expression>>,
-    /// Whether the right side is a bare field reference (no parentheses).
-    /// Matches Python sqlglot's `field` attribute on `In` expression.
-    /// e.g., `a IN subquery1` vs `a IN (subquery1)`
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub is_field: bool,
 }
 
-/// Represent a BETWEEN predicate (`x BETWEEN low AND high`).
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Between {
-    /// The expression being tested.
     pub this: Expression,
-    /// The lower bound.
     pub low: Expression,
-    /// The upper bound.
     pub high: Expression,
-    /// Whether this is NOT BETWEEN.
     pub not: bool,
-    /// SYMMETRIC/ASYMMETRIC qualifier: None = regular, Some(true) = SYMMETRIC, Some(false) = ASYMMETRIC
-//     #[serde(default)]
     pub symmetric: Option<bool>,
 }
 
-/// IS NULL predicate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IsNull {
     pub this: Expression,
     pub not: bool,
-    /// Whether this was the postfix form (ISNULL/NOTNULL) vs standard (IS NULL/IS NOT NULL)
-//     #[serde(default)]
     pub postfix_form: bool,
 }
 
-/// IS TRUE / IS FALSE predicate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IsTrueFalse {
     pub this: Expression,
     pub not: bool,
 }
 
-/// IS JSON predicate (SQL standard)
-/// Checks if a value is valid JSON
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IsJson {
     pub this: Expression,
-    /// JSON type: VALUE, SCALAR, OBJECT, or ARRAY (None = just IS JSON)
     pub json_type: Option<String>,
-    /// Key uniqueness constraint
     pub unique_keys: Option<JsonUniqueKeys>,
-    /// Whether IS NOT JSON
     pub negated: bool,
 }
 
-/// JSON unique keys constraint variants
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum JsonUniqueKeys {
-    /// WITH UNIQUE KEYS
     With,
-    /// WITHOUT UNIQUE KEYS
     Without,
-    /// UNIQUE KEYS (shorthand for WITH UNIQUE KEYS)
     Shorthand,
 }
 
-/// Represent an EXISTS predicate (`EXISTS (SELECT ...)` or `NOT EXISTS (...)`).
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Exists {
-    /// The subquery expression.
     pub this: Expression,
-    /// Whether this is NOT EXISTS.
     pub not: bool,
 }
 
-/// Represent a scalar function call (e.g. `UPPER(name)`, `COALESCE(a, b)`).
-///
-/// This is the generic function node. Well-known aggregates, window functions,
-/// and built-in functions each have their own dedicated `Expression` variants
-/// (e.g. `Count`, `Sum`, `WindowFunction`). Functions that the parser does
-/// not recognize as built-ins are represented with this struct.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Function {
-    /// The function name, as originally written (may be schema-qualified).
     pub name: String,
-    /// Positional arguments to the function.
     pub args: Vec<Expression>,
-    /// Whether DISTINCT was specified inside the call (e.g. `COUNT(DISTINCT x)`).
     pub distinct: bool,
-//     #[serde(default)]
     pub trailing_comments: Vec<String>,
-    /// Whether this function uses bracket syntax (e.g., MAP[keys, values])
-//     #[serde(default)]
     pub use_bracket_syntax: bool,
-    /// Whether this function was called without parentheses (e.g., CURRENT_TIMESTAMP vs CURRENT_TIMESTAMP())
-//     #[serde(default)]
     pub no_parens: bool,
-    /// Whether the function name was quoted (e.g., `p.d.UdF` in BigQuery)
-//     #[serde(default)]
     pub quoted: bool,
-    /// Source position span
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
 pub struct AggregateFunction {
-    /// The aggregate function name (e.g. "JSON_AGG", "XMLAGG").
     pub name: String,
-    /// Positional arguments.
     pub args: Vec<Expression>,
-    /// Whether DISTINCT was specified.
     pub distinct: bool,
-    /// Optional FILTER (WHERE ...) clause applied to the aggregate.
     pub filter: Option<Expression>,
-    /// ORDER BY inside aggregate (e.g., JSON_AGG(x ORDER BY y))
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order_by: Vec<Ordered>,
-    /// LIMIT inside aggregate (e.g., ARRAY_CONCAT_AGG(x LIMIT 2))
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<Box<Expression>>,
-    /// IGNORE NULLS / RESPECT NULLS
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_nulls: Option<bool>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// Represent a window function call with its OVER clause.
-///
-/// The inner `this` expression is typically a window-specific expression
-/// (e.g. `RowNumber`, `Rank`, `Lead`) or an aggregate used as a window
-/// function.  The `over` field carries the PARTITION BY, ORDER BY, and
-/// frame specification.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WindowFunction {
-    /// The function expression (e.g. ROW_NUMBER(), SUM(amount)).
     pub this: Expression,
-    /// The OVER clause defining the window partitioning, ordering, and frame.
     pub over: Over,
-    /// Oracle KEEP clause: KEEP (DENSE_RANK FIRST|LAST ORDER BY ...)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keep: Option<Keep>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// Oracle KEEP clause for aggregate functions
-/// Syntax: aggregate_function KEEP (DENSE_RANK FIRST|LAST ORDER BY column [ASC|DESC])
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Keep {
-    /// true = FIRST, false = LAST
     pub first: bool,
-    /// ORDER BY clause inside KEEP
     pub order_by: Vec<Ordered>,
 }
 
-/// WITHIN GROUP clause (for ordered-set aggregate functions)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithinGroup {
-    /// The aggregate function (LISTAGG, PERCENTILE_CONT, etc.)
     pub this: Expression,
-    /// The ORDER BY clause within the group
     pub order_by: Vec<Ordered>,
 }
 
-/// Represent the FROM clause of a SELECT statement.
-///
-/// Contains one or more table sources (tables, subqueries, table-valued
-/// functions, etc.). Multiple entries represent comma-separated implicit joins.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct From {
-    /// The table source expressions.
     pub expressions: Vec<Expression>,
 }
 
-/// Represent a JOIN clause between two table sources.
-///
-/// The join condition can be specified via `on` (ON predicate) or `using`
-/// (USING column list), but not both. The `kind` field determines the join
-/// type (INNER, LEFT, CROSS, etc.).
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Join {
-    /// The right-hand table expression being joined.
     pub this: Expression,
-    /// The ON condition (mutually exclusive with `using`).
     pub on: Option<Expression>,
-    /// The USING column list (mutually exclusive with `on`).
     pub using: Vec<Identifier>,
-    /// The join type (INNER, LEFT, RIGHT, FULL, CROSS, etc.).
     pub kind: JoinKind,
-    /// Whether INNER keyword was explicitly used (INNER JOIN vs JOIN)
     pub use_inner_keyword: bool,
-    /// Whether OUTER keyword was explicitly used (LEFT OUTER JOIN vs LEFT JOIN)
     pub use_outer_keyword: bool,
-    /// Whether the ON/USING condition was deferred (assigned right-to-left for chained JOINs)
     pub deferred_condition: bool,
-    /// TSQL join hint: LOOP, HASH, MERGE (e.g., INNER LOOP JOIN)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub join_hint: Option<String>,
-    /// Snowflake ASOF JOIN match condition (MATCH_CONDITION clause)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub match_condition: Option<Expression>,
-    /// PIVOT/UNPIVOT operations that follow this join (Oracle/TSQL syntax)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pivots: Vec<Expression>,
-    /// Comments collected between join-kind keywords (for example `INNER <comment> JOIN`)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<String>,
-    /// Nesting group identifier for nested join pretty-printing.
-    /// Joins in the same group were parsed together; group boundaries come from
-    /// deferred condition resolution phases.
-//     #[serde(default)]
     pub nesting_group: usize,
-    /// Snowflake: DIRECTED keyword in JOIN (e.g., CROSS DIRECTED JOIN)
-//     #[serde(default)]
     pub directed: bool,
 }
 
@@ -2022,7 +1538,7 @@ pub enum JoinKind {
     Left,
     Right,
     Full,
-    Outer, // Standalone OUTER JOIN (without LEFT/RIGHT/FULL)
+    Outer,
     Cross,
     Natural,
     NaturalLeft,
@@ -2030,31 +1546,22 @@ pub enum JoinKind {
     NaturalFull,
     Semi,
     Anti,
-    // Directional SEMI/ANTI joins
     LeftSemi,
     LeftAnti,
     RightSemi,
     RightAnti,
-    // SQL Server specific
     CrossApply,
     OuterApply,
-    // Time-series specific
     AsOf,
     AsOfLeft,
     AsOfRight,
-    // Lateral join
     Lateral,
     LeftLateral,
-    // MySQL specific
     Straight,
-    // Implicit join (comma-separated tables: FROM a, b)
     Implicit,
-    // ClickHouse ARRAY JOIN
     Array,
     LeftArray,
-    // ClickHouse PASTE JOIN (positional join)
     Paste,
-    // DuckDB POSITIONAL JOIN
     Positional,
 }
 
@@ -2064,88 +1571,40 @@ impl Default for JoinKind {
     }
 }
 
-/// Parenthesized table expression with joins
-/// Represents: (tbl1 CROSS JOIN tbl2) or ((SELECT 1) CROSS JOIN (SELECT 2))
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JoinedTable {
-    /// The left-hand side table expression
     pub left: Expression,
-    /// The joins applied to the left table
     pub joins: Vec<Join>,
-    /// LATERAL VIEW clauses (Hive/Spark)
     pub lateral_views: Vec<LateralView>,
-    /// Optional alias for the joined table expression
     pub alias: Option<Identifier>,
 }
 
-/// Represent a WHERE clause containing a boolean filter predicate.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Where {
-    /// The filter predicate expression.
     pub this: Expression,
 }
 
-/// Represent a GROUP BY clause with optional ALL/DISTINCT and WITH TOTALS modifiers.
-///
-/// The `expressions` list may contain plain columns, ordinal positions,
-/// ROLLUP/CUBE/GROUPING SETS expressions, or the special empty-set `()`.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GroupBy {
-    /// The grouping expressions.
     pub expressions: Vec<Expression>,
-    /// GROUP BY modifier: Some(true) = ALL, Some(false) = DISTINCT, None = no modifier
-//     #[serde(default)]
     pub all: Option<bool>,
-    /// ClickHouse: WITH TOTALS modifier
-//     #[serde(default)]
     pub totals: bool,
-    /// Leading comments that appeared before the GROUP BY keyword
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<String>,
 }
 
-/// Represent a HAVING clause containing a predicate over aggregate results.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Having {
-    /// The filter predicate, typically involving aggregate functions.
     pub this: Expression,
-    /// Leading comments that appeared before the HAVING keyword
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<String>,
 }
 
-/// Represent an ORDER BY clause containing one or more sort specifications.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OrderBy {
-    /// The sort specifications, each with direction and null ordering.
     pub expressions: Vec<Ordered>,
-    /// Whether this is ORDER SIBLINGS BY (Oracle hierarchical queries)
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub siblings: bool,
-    /// Leading comments that appeared before the ORDER BY keyword
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<String>,
 }
 
-/// Represent an expression with sort direction and null ordering.
-///
-/// Used inside ORDER BY clauses, window frame ORDER BY, and index definitions.
-/// When `desc` is false the sort is ascending. The `nulls_first` field
-/// controls the NULLS FIRST / NULLS LAST modifier; `None` means unspecified
-/// (database default).
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Ordered {
-    /// The expression to sort by.
     pub this: Expression,
-    /// Whether the sort direction is descending (true) or ascending (false).
     pub desc: bool,
-    /// `Some(true)` = NULLS FIRST, `Some(false)` = NULLS LAST, `None` = unspecified.
     pub nulls_first: Option<bool>,
-    /// Whether ASC was explicitly written (not just implied)
-//     #[serde(default)]
     pub explicit_asc: bool,
-    /// ClickHouse WITH FILL clause
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_fill: Option<Box<WithFill>>,
 }
 
@@ -2171,59 +1630,42 @@ impl Ordered {
     }
 }
 
-/// DISTRIBUTE BY clause (Hive/Spark)
-/// Controls how rows are distributed across reducers
 pub struct DistributeBy {
     pub expressions: Vec<Expression>,
 }
 
-/// CLUSTER BY clause (Hive/Spark)
-/// Combines DISTRIBUTE BY and SORT BY on the same columns
 pub struct ClusterBy {
     pub expressions: Vec<Ordered>,
 }
 
-/// SORT BY clause (Hive/Spark)
-/// Sorts data within each reducer (local sort, not global)
 pub struct SortBy {
     pub expressions: Vec<Ordered>,
 }
 
-/// LATERAL VIEW clause (Hive/Spark)
-/// Used for unnesting arrays/maps with EXPLODE, POSEXPLODE, etc.
 pub struct LateralView {
-    /// The table-generating function (EXPLODE, POSEXPLODE, etc.)
     pub this: Expression,
-    /// Table alias for the generated table
     pub table_alias: Option<Identifier>,
-    /// Column aliases for the generated columns
     pub column_aliases: Vec<Identifier>,
-    /// OUTER keyword - preserve nulls when input is empty/null
     pub outer: bool,
 }
 
-/// Query hint
 pub struct Hint {
     pub expressions: Vec<HintExpression>,
 }
 
-/// Individual hint expression
 pub enum HintExpression {
-    /// Function-style hint: USE_HASH(table)
     Function { name: String, args: Vec<Expression> },
-    /// Simple identifier hint: PARALLEL
     Identifier(String),
-    /// Raw hint text (unparsed)
     Raw(String),
 }
 
 pub enum PseudocolumnType {
-    Rownum,      // Oracle ROWNUM
-    Rowid,       // Oracle ROWID
-    Level,       // Oracle LEVEL (for CONNECT BY)
-    Sysdate,     // Oracle SYSDATE
-    ObjectId,    // Oracle OBJECT_ID
-    ObjectValue, // Oracle OBJECT_VALUE
+    Rownum,     
+    Rowid,      
+    Level,      
+    Sysdate,    
+    ObjectId,   
+    ObjectValue,
 }
 
 impl PseudocolumnType {
@@ -2251,8 +1693,6 @@ impl PseudocolumnType {
     }
 }
 
-/// Pseudocolumn expression (Oracle ROWNUM, ROWID, LEVEL, etc.)
-/// These are special identifiers that should not be quoted
 pub struct Pseudocolumn {
     pub kind: PseudocolumnType,
 }
@@ -2277,56 +1717,35 @@ impl Pseudocolumn {
     }
 }
 
-/// Oracle CONNECT BY clause for hierarchical queries
 pub struct Connect {
-    /// START WITH condition (optional, can come before or after CONNECT BY)
     pub start: Option<Expression>,
-    /// CONNECT BY condition (required, contains PRIOR references)
     pub connect: Expression,
-    /// NOCYCLE keyword to prevent infinite loops
     pub nocycle: bool,
 }
 
-/// Oracle PRIOR expression - references parent row's value in CONNECT BY
 pub struct Prior {
     pub this: Expression,
 }
 
-/// Oracle CONNECT_BY_ROOT function - returns root row's column value
 pub struct ConnectByRoot {
     pub this: Expression,
 }
 
-/// MATCH_RECOGNIZE clause for row pattern matching (Oracle/Snowflake/Presto/Trino)
 pub struct MatchRecognize {
-    /// Source table/expression
     pub this: Option<Box<Expression>>,
-    /// PARTITION BY expressions
     pub partition_by: Option<Vec<Expression>>,
-    /// ORDER BY expressions
     pub order_by: Option<Vec<Ordered>>,
-    /// MEASURES definitions
     pub measures: Option<Vec<MatchRecognizeMeasure>>,
-    /// Row semantics (ONE ROW PER MATCH, ALL ROWS PER MATCH, etc.)
     pub rows: Option<MatchRecognizeRows>,
-    /// AFTER MATCH SKIP behavior
     pub after: Option<MatchRecognizeAfter>,
-    /// PATTERN definition (stored as raw string for complex regex patterns)
     pub pattern: Option<String>,
-    /// DEFINE clauses (pattern variable definitions)
     pub define: Option<Vec<(Identifier, Expression)>>,
-    /// Optional alias for the result
     pub alias: Option<Identifier>,
-    /// Whether AS keyword was explicitly present before alias
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub alias_explicit_as: bool,
 }
 
-/// MEASURES expression with optional RUNNING/FINAL semantics
 pub struct MatchRecognizeMeasure {
-    /// The measure expression
     pub this: Expression,
-    /// RUNNING or FINAL semantics (Snowflake-specific)
     pub window_frame: Option<MatchRecognizeSemantics>,
 }
 
@@ -2335,7 +1754,6 @@ pub enum MatchRecognizeSemantics {
     Final,
 }
 
-/// Row output semantics for MATCH_RECOGNIZE
 pub enum MatchRecognizeRows {
     OneRowPerMatch,
     AllRowsPerMatch,
@@ -2344,7 +1762,6 @@ pub enum MatchRecognizeRows {
     AllRowsPerMatchWithUnmatchedRows,
 }
 
-/// AFTER MATCH SKIP behavior
 pub enum MatchRecognizeAfter {
     PastLastRow,
     ToNextRow,
@@ -2352,173 +1769,93 @@ pub enum MatchRecognizeAfter {
     ToLast(Identifier),
 }
 
-/// Represent a LIMIT clause that restricts the number of returned rows.
 pub struct Limit {
-    /// The limit count expression.
     pub this: Expression,
-    /// Whether PERCENT modifier is present (DuckDB: LIMIT 10 PERCENT)
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub percent: bool,
-    /// Comments from before the LIMIT keyword (emitted after the limit value)
-//     #[serde(default)]
-//     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<String>,
 }
 
-/// OFFSET clause
 pub struct Offset {
     pub this: Expression,
-    /// Whether ROW/ROWS keyword was used (SQL standard syntax)
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub rows: Option<bool>,
 }
 
-/// TOP clause (SQL Server)
 pub struct Top {
     pub this: Expression,
     pub percent: bool,
     pub with_ties: bool,
-    /// Whether the expression was parenthesized: TOP (10) vs TOP 10
-//     #[serde(default)]
     pub parenthesized: bool,
 }
 
-/// FETCH FIRST/NEXT clause (SQL standard)
 pub struct Fetch {
-    /// FIRST or NEXT
     pub direction: String,
-    /// Count expression (optional)
     pub count: Option<Expression>,
-    /// PERCENT modifier
     pub percent: bool,
-    /// ROWS or ROW keyword present
     pub rows: bool,
-    /// WITH TIES modifier
     pub with_ties: bool,
 }
 
-/// Represent a QUALIFY clause for filtering on window function results.
-///
-/// Supported by Snowflake, BigQuery, DuckDB, and Databricks. The predicate
-/// typically references a window function (e.g.
-/// `QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY ts DESC) = 1`).
 pub struct Qualify {
-    /// The filter predicate over window function results.
     pub this: Expression,
 }
 
-/// SAMPLE / TABLESAMPLE clause
 pub struct Sample {
     pub method: SampleMethod,
     pub size: Expression,
     pub seed: Option<Expression>,
-    /// ClickHouse OFFSET expression after SAMPLE size
-//     #[serde(default)]
     pub offset: Option<Expression>,
-    /// Whether the unit comes after the size (e.g., "100 ROWS" vs "ROW 100")
     pub unit_after_size: bool,
-    /// Whether the keyword was SAMPLE (true) or TABLESAMPLE (false)
-//     #[serde(default)]
     pub use_sample_keyword: bool,
-    /// Whether the method was explicitly specified (BERNOULLI, SYSTEM, etc.)
-//     #[serde(default)]
     pub explicit_method: bool,
-    /// Whether the method keyword appeared before the size (TABLESAMPLE BERNOULLI (10))
-//     #[serde(default)]
     pub method_before_size: bool,
-    /// Whether SEED keyword was used (true) or REPEATABLE (false)
-//     #[serde(default)]
     pub use_seed_keyword: bool,
-    /// BUCKET numerator for Hive bucket sampling (BUCKET 1 OUT OF 5)
     pub bucket_numerator: Option<Box<Expression>>,
-    /// BUCKET denominator (the 5 in BUCKET 1 OUT OF 5)
     pub bucket_denominator: Option<Box<Expression>>,
-    /// BUCKET field for ON clause (BUCKET 1 OUT OF 5 ON x)
     pub bucket_field: Option<Box<Expression>>,
-    /// Whether this is a DuckDB USING SAMPLE clause (vs SAMPLE/TABLESAMPLE)
-//     #[serde(default)]
     pub is_using_sample: bool,
-    /// Whether the unit was explicitly PERCENT (vs ROWS)
-//     #[serde(default)]
     pub is_percent: bool,
-    /// Whether to suppress method output (for cross-dialect transpilation)
-//     #[serde(default)]
     pub suppress_method_output: bool,
 }
 
-/// Sample method
 pub enum SampleMethod {
     Bernoulli,
     System,
     Block,
     Row,
     Percent,
-    /// Hive bucket sampling
     Bucket,
-    /// DuckDB reservoir sampling
     Reservoir,
 }
 
-/// Named window definition (WINDOW w AS (...))
 pub struct NamedWindow {
     pub name: Identifier,
     pub spec: Over,
 }
 
-/// Represent a WITH clause containing one or more Common Table Expressions (CTEs).
-///
-/// When `recursive` is true, the clause is `WITH RECURSIVE`, enabling CTEs
-/// that reference themselves. Each CTE is defined in the `ctes` vector and
-/// can be referenced by name in subsequent CTEs and in the main query body.
 pub struct With {
-    /// The list of CTE definitions, in order.
     pub ctes: Vec<Cte>,
-    /// Whether the WITH RECURSIVE keyword was used.
     pub recursive: bool,
-    /// Leading comments before the statement
-//     #[serde(default)]
     pub leading_comments: Vec<String>,
-    /// SEARCH/CYCLE clause for recursive CTEs (PostgreSQL)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub search: Option<Box<Expression>>,
 }
 
-/// Represent a single Common Table Expression definition.
-///
-/// A CTE has a name (`alias`), an optional column list, and a body query.
-/// The `materialized` field maps to PostgreSQL's `MATERIALIZED` /
-/// `NOT MATERIALIZED` hints. ClickHouse supports an inverted syntax where
-/// the expression comes before the alias (`alias_first`).
 pub struct Cte {
-    /// The CTE name.
     pub alias: Identifier,
-    /// The CTE body (typically a SELECT, UNION, etc.).
     pub this: Expression,
-    /// Optional column alias list: `cte_name(c1, c2) AS (...)`.
     pub columns: Vec<Identifier>,
-    /// `Some(true)` = MATERIALIZED, `Some(false)` = NOT MATERIALIZED, `None` = unspecified.
     pub materialized: Option<bool>,
-    /// USING KEY (columns) for DuckDB recursive CTEs
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key_expressions: Vec<Identifier>,
-    /// ClickHouse supports expression-first WITH items: WITH <expr> AS <alias>
-//     #[serde(default)]
     pub alias_first: bool,
-    /// Comments associated with this CTE (placed after alias name, before AS)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<String>,
 }
 
-/// Window specification
 pub struct WindowSpec {
     pub partition_by: Vec<Expression>,
     pub order_by: Vec<Ordered>,
     pub frame: Option<WindowFrame>,
 }
 
-/// OVER clause
 pub struct Over {
-    /// Named window reference (e.g., OVER w or OVER (w ORDER BY x))
     pub window_name: Option<Identifier>,
     pub partition_by: Vec<Expression>,
     pub order_by: Vec<Ordered>,
@@ -2526,20 +1863,13 @@ pub struct Over {
     pub alias: Option<Identifier>,
 }
 
-/// Window frame
 pub struct WindowFrame {
     pub kind: WindowFrameKind,
     pub start: WindowFrameBound,
     pub end: Option<WindowFrameBound>,
     pub exclude: Option<WindowFrameExclude>,
-    /// Original text of the frame kind keyword (preserves input case, e.g. "range")
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind_text: Option<String>,
-    /// Original text of the start bound side keyword (e.g. "preceding")
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_side_text: Option<String>,
-    /// Original text of the end bound side keyword
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_side_text: Option<String>,
 }
 
@@ -2549,7 +1879,6 @@ pub enum WindowFrameKind {
     Groups,
 }
 
-/// EXCLUDE clause for window frames
 pub enum WindowFrameExclude {
     CurrentRow,
     Group,
@@ -2563,26 +1892,19 @@ pub enum WindowFrameBound {
     UnboundedFollowing,
     Preceding(Box<Expression>),
     Following(Box<Expression>),
-    /// Bare PRECEDING without value (inverted syntax: just "PRECEDING")
     BarePreceding,
-    /// Bare FOLLOWING without value (inverted syntax: just "FOLLOWING")
     BareFollowing,
-    /// Bare numeric bound without PRECEDING/FOLLOWING (e.g., RANGE BETWEEN 1 AND 3)
     Value(Box<Expression>),
 }
 
-/// Struct field with optional OPTIONS clause (BigQuery) and COMMENT (Spark/Databricks)
 pub struct StructField {
     pub name: String,
     pub data_type: DataType,
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<Expression>,
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
 }
 
 impl StructField {
-    /// Create a new struct field without options
     pub fn new(name: String, data_type: DataType) -> Self {
         Self {
             name,
@@ -2592,7 +1914,6 @@ impl StructField {
         }
     }
 
-    /// Create a new struct field with options
     pub fn with_options(name: String, data_type: DataType, options: Vec<Expression>) -> Self {
         Self {
             name,
@@ -2602,7 +1923,6 @@ impl StructField {
         }
     }
 
-    /// Create a new struct field with options and comment
     pub fn with_options_and_comment(
         name: String,
         data_type: DataType,
@@ -2618,12 +1938,6 @@ impl StructField {
     }
 }
 
-/// Oracle-specific data types whose semantics cannot be represented losslessly by the
-/// generic [`DataType`] variants.
-///
-/// Keeping these types structured allows the Oracle parser to retain details such as a
-/// negative `NUMBER` scale, `BYTE`/`CHAR` length semantics, interval precisions, and
-/// `TIMESTAMP WITH LOCAL TIME ZONE` until the target dialect is known.
 pub enum OracleDataType {
     Number {
         precision: Option<u32>,
@@ -2682,19 +1996,7 @@ pub enum OracleTimestampTimeZone {
     WithLocalTimeZone,
 }
 
-/// Enumerate all SQL data types recognized by the parser.
-///
-/// Covers standard SQL types (BOOLEAN, INT, VARCHAR, TIMESTAMP, etc.) as well
-/// as dialect-specific types (JSONB, VECTOR, OBJECT, etc.). Parametric types
-/// like ARRAY, MAP, and STRUCT are represented with nested [`DataType`] fields.
-///
-/// This enum is used in CAST expressions, column definitions, function return
-/// types, and anywhere a data type specification appears in SQL.
-///
-/// Types that do not match any known variant fall through to `Custom { name }`,
-/// preserving the original type name for round-trip fidelity.
 pub enum DataType {
-    // Numeric
     Boolean,
     TinyInt {
         length: Option<u32>,
@@ -2702,24 +2004,16 @@ pub enum DataType {
     SmallInt {
         length: Option<u32>,
     },
-    /// Int type with optional length. `integer_spelling` indicates whether the original
-    /// type was spelled as `INTEGER` (true) vs `INT` (false), used for certain dialects
-    /// like Databricks that preserve the original spelling in specific contexts (e.g., ?:: syntax).
     Int {
         length: Option<u32>,
-//         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         integer_spelling: bool,
     },
     BigInt {
         length: Option<u32>,
     },
-    /// Float type with optional precision and scale. `real_spelling` indicates whether the original
-    /// type was spelled as `REAL` (true) vs `FLOAT` (false), used for dialects like Redshift that
-    /// preserve the original spelling.
     Float {
         precision: Option<u32>,
         scale: Option<u32>,
-//         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         real_spelling: bool,
     },
     Double {
@@ -2730,33 +2024,25 @@ pub enum DataType {
         precision: Option<u32>,
         scale: Option<u32>,
     },
-    /// Structured Oracle data type retained until the target dialect is known.
     Oracle {
         oracle_type: OracleDataType,
     },
 
-    // String
     Char {
         length: Option<u32>,
     },
-    /// VarChar type with optional length. `parenthesized_length` indicates whether the length
-    /// was wrapped in extra parentheses (Hive: `VARCHAR((50))` inside STRUCT definitions).
     VarChar {
         length: Option<u32>,
-//         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         parenthesized_length: bool,
     },
-    /// String type with optional max length (BigQuery STRING(n))
     String {
         length: Option<u32>,
     },
     Text,
-    /// TEXT with optional length: TEXT(n) - used by MySQL, SQLite, DuckDB, etc.
     TextWithLength {
         length: u32,
     },
 
-    // Binary
     Binary {
         length: Option<u32>,
     },
@@ -2765,7 +2051,6 @@ pub enum DataType {
     },
     Blob,
 
-    // Bit
     Bit {
         length: Option<u32>,
     },
@@ -2773,11 +2058,9 @@ pub enum DataType {
         length: Option<u32>,
     },
 
-    // Date/Time
     Date,
     Time {
         precision: Option<u32>,
-//         #[serde(default)]
         timezone: bool,
     },
     Timestamp {
@@ -2786,35 +2069,23 @@ pub enum DataType {
     },
     Interval {
         unit: Option<String>,
-        /// For range intervals like INTERVAL DAY TO HOUR
-//         #[serde(default, skip_serializing_if = "Option::is_none")]
         to: Option<String>,
     },
 
-    // JSON
     Json,
     JsonB,
 
-    // UUID
     Uuid,
 
-    // Array
     Array {
         element_type: Box<DataType>,
-        /// Optional dimension size for PostgreSQL (e.g., [3] in INT[3])
-//         #[serde(default, skip_serializing_if = "Option::is_none")]
         dimension: Option<u32>,
     },
 
-    /// List type (Materialize): INT LIST, TEXT LIST LIST
-    /// Uses postfix LIST syntax instead of ARRAY<T>
     List {
         element_type: Box<DataType>,
     },
 
-    // Struct/Map
-    // nested: true means parenthesized syntax STRUCT(name TYPE, ...) (DuckDB/Presto/ROW)
-    // nested: false means angle-bracket syntax STRUCT<name TYPE, ...> (BigQuery)
     Struct {
         fields: Vec<StructField>,
         nested: bool,
@@ -2824,48 +2095,37 @@ pub enum DataType {
         value_type: Box<DataType>,
     },
 
-    // Enum type (DuckDB): ENUM('RED', 'GREEN', 'BLUE')
     Enum {
         values: Vec<String>,
-//         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         assignments: Vec<Option<String>>,
     },
 
-    // Set type (MySQL): SET('a', 'b', 'c')
     Set {
         values: Vec<String>,
     },
 
-    // Union type (DuckDB): UNION(num INT, str TEXT)
     Union {
         fields: Vec<(String, DataType)>,
     },
 
-    // Vector (Snowflake / SingleStore)
     Vector {
-//         #[serde(default)]
         element_type: Option<Box<DataType>>,
         dimension: Option<u32>,
     },
 
-    // Object (Snowflake structured type)
-    // fields: Vec of (field_name, field_type, not_null)
     Object {
         fields: Vec<(String, DataType, bool)>,
         modifier: Option<String>,
     },
 
-    // Nullable wrapper (ClickHouse): Nullable(String), Nullable(Int32)
     Nullable {
         inner: Box<DataType>,
     },
 
-    // Custom/User-defined
     Custom {
         name: String,
     },
 
-    // Spatial types
     Geometry {
         subtype: Option<String>,
         srid: Option<u32>,
@@ -2875,82 +2135,51 @@ pub enum DataType {
         srid: Option<u32>,
     },
 
-    // Character Set (for CONVERT USING in MySQL)
-    // Renders as CHAR CHARACTER SET {name} in cast target
     CharacterSet {
         name: String,
     },
 
-    // Unknown
     Unknown,
 }
 
-/// Array expression
 pub struct Array {
     pub expressions: Vec<Expression>,
 }
 
-/// Struct expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Struct {
     pub fields: Vec<(Option<String>, Expression)>,
 }
 
-/// Tuple expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Tuple {
     pub expressions: Vec<Expression>,
 }
 
-/// Interval expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Interval {
-    /// The value expression (e.g., '1', 5, column_ref)
     pub this: Option<Expression>,
-    /// The unit specification (optional - can be None, a simple unit, a span, or an expression)
     pub unit: Option<IntervalUnitSpec>,
 }
 
-/// Specification for interval unit - can be a simple unit, a span (HOUR TO SECOND), or an expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-// #[serde(tag = "type", rename_all = "snake_case")]
 pub enum IntervalUnitSpec {
-    /// Simple interval unit (YEAR, MONTH, DAY, etc.)
     Simple {
         unit: IntervalUnit,
-        /// Whether to use plural form (e.g., DAYS vs DAY)
         use_plural: bool,
     },
-    /// Interval span (e.g., HOUR TO SECOND)
     Span(IntervalSpan),
-    /// Expression-based interval span for Oracle (e.g., DAY(9) TO SECOND(3))
-    /// The start and end can be expressions like function calls with precision
     ExprSpan(IntervalSpanExpr),
-    /// Expression as unit (e.g., CURRENT_DATE, CAST(GETDATE() AS DATE))
     Expr(Box<Expression>),
 }
 
-/// Interval span for ranges like HOUR TO SECOND
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IntervalSpan {
-    /// Start unit (e.g., HOUR)
     pub this: IntervalUnit,
-    /// End unit (e.g., SECOND)
     pub expression: IntervalUnit,
 }
 
-/// Expression-based interval span for Oracle (e.g., DAY(9) TO SECOND(3))
-/// Unlike IntervalSpan, this uses expressions to represent units with optional precision
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IntervalSpanExpr {
-    /// Start unit expression (e.g., Var("DAY") or Anonymous("DAY", [9]))
     pub this: Box<Expression>,
-    /// End unit expression (e.g., Var("SECOND") or Anonymous("SECOND", [3]))
     pub expression: Box<Expression>,
 }
 
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum IntervalUnit {
     Year,
@@ -2966,123 +2195,62 @@ pub enum IntervalUnit {
     Nanosecond,
 }
 
-/// SQL Command (COMMIT, ROLLBACK, BEGIN, etc.)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Command {
-    /// The command text (e.g., "ROLLBACK", "COMMIT", "BEGIN")
     pub this: String,
 }
 
-/// PREPARE statement (PostgreSQL/generic prepared statement definition)
-/// Syntax: PREPARE name [(type, ...)] AS statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PrepareStatement {
-    /// The prepared statement name.
     pub name: Identifier,
-    /// Optional PostgreSQL parameter type list.
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parameter_types: Vec<DataType>,
-    /// The statement to execute when the prepared statement is invoked.
     pub statement: Expression,
 }
 
-/// T-SQL TRY/CATCH block.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TryCatch {
-    /// Statements inside BEGIN TRY ... END TRY.
-//     #[serde(default)]
     pub try_body: Vec<Expression>,
-    /// Statements inside BEGIN CATCH ... END CATCH, when present.
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub catch_body: Option<Vec<Expression>>,
 }
 
-/// EXEC/EXECUTE statement (TSQL stored procedure call)
-/// Syntax: EXEC [schema.]procedure_name [@param=value, ...]
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExecuteStatement {
-    /// The procedure name (can be qualified: schema.proc_name)
     pub this: Expression,
-    /// Optional T-SQL return-status variable (`EXECUTE @status = procedure`).
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub return_status: Option<String>,
-    /// Named parameters: @param=value pairs
-//     #[serde(default)]
     pub parameters: Vec<ExecuteParameter>,
-    /// Positional prepared statement arguments, used by PostgreSQL EXECUTE name(...).
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub arguments: Vec<Expression>,
-    /// Whether this statement represents PostgreSQL-style prepared statement execution.
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub prepared: bool,
-    /// Trailing clause text (e.g. WITH RESULT SETS ((...)))
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suffix: Option<String>,
 }
 
-/// Named parameter in EXEC statement: @name=value
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExecuteParameter {
-    /// Parameter name (including @)
     pub name: String,
-    /// Parameter value
     pub value: Expression,
-    /// Whether this is a positional parameter (no = sign)
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub positional: bool,
-    /// TSQL OUTPUT modifier on parameter
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub output: bool,
 }
 
-/// KILL statement (MySQL/MariaDB)
-/// KILL [CONNECTION | QUERY] <id>
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Kill {
-    /// The target (process ID or connection ID)
     pub this: Expression,
-    /// Optional kind: "CONNECTION" or "QUERY"
     pub kind: Option<String>,
 }
 
-/// Snowflake CREATE TASK statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateTask {
     pub or_replace: bool,
     pub if_not_exists: bool,
-    /// Task name (possibly qualified: db.schema.task)
     pub name: String,
-    /// Raw text of properties between name and AS (WAREHOUSE, SCHEDULE, etc.)
     pub properties: String,
-    /// The SQL statement body after AS
     pub body: Expression,
 }
 
-/// Raw/unparsed SQL
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Raw {
     pub sql: String,
 }
 
-// ============================================================================
-// Function expression types
-// ============================================================================
 
-/// Generic unary function (takes a single argument)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UnaryFunc {
     pub this: Expression,
-    /// Original function name for round-trip preservation (e.g., CHAR_LENGTH vs LENGTH)
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub original_name: Option<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
 impl UnaryFunc {
-    /// Create a new UnaryFunc with no original_name
     pub fn new(this: Expression) -> Self {
         Self {
             this,
@@ -3091,7 +2259,6 @@ impl UnaryFunc {
         }
     }
 
-    /// Create a new UnaryFunc with an original name for round-trip preservation
     pub fn with_name(this: Expression, name: String) -> Self {
         Self {
             this,
@@ -3101,66 +2268,37 @@ impl UnaryFunc {
     }
 }
 
-/// CHAR/CHR function with multiple args and optional USING charset
-/// e.g., CHAR(77, 77.3, '77.3' USING utf8mb4)
-/// e.g., CHR(187 USING NCHAR_CS) -- Oracle
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CharFunc {
     pub args: Vec<Expression>,
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub charset: Option<String>,
-    /// Original function name (CHAR or CHR), defaults to CHAR
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub name: Option<String>,
 }
 
-/// Generic binary function (takes two arguments)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BinaryFunc {
     pub this: Expression,
     pub expression: Expression,
-    /// Original function name for round-trip preservation (e.g., NVL vs IFNULL)
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub original_name: Option<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// Variable argument function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VarArgFunc {
     pub expressions: Vec<Expression>,
-    /// Original function name for round-trip preservation (e.g., COALESCE vs IFNULL)
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub original_name: Option<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// CONCAT_WS function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConcatWs {
     pub separator: Expression,
     pub expressions: Vec<Expression>,
 }
 
-/// SUBSTRING function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SubstringFunc {
     pub this: Expression,
     pub start: Expression,
     pub length: Option<Expression>,
-    /// Whether SQL standard FROM/FOR syntax was used (true) vs comma-separated (false)
-//     #[serde(default)]
     pub from_for_syntax: bool,
 }
 
-/// OVERLAY function - OVERLAY(string PLACING replacement FROM position [FOR length])
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OverlayFunc {
     pub this: Expression,
     pub replacement: Expression,
@@ -3168,22 +2306,15 @@ pub struct OverlayFunc {
     pub length: Option<Expression>,
 }
 
-/// TRIM function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TrimFunc {
     pub this: Expression,
     pub characters: Option<Expression>,
     pub position: TrimPosition,
-    /// Whether SQL standard syntax was used (TRIM(BOTH chars FROM str)) vs function syntax (TRIM(str))
-//     #[serde(default)]
     pub sql_standard_syntax: bool,
-    /// Whether the position was explicitly specified (BOTH/LEADING/TRAILING) vs defaulted
-//     #[serde(default)]
     pub position_explicit: bool,
 }
 
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum TrimPosition {
     Both,
@@ -3191,53 +2322,39 @@ pub enum TrimPosition {
     Trailing,
 }
 
-/// REPLACE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReplaceFunc {
     pub this: Expression,
     pub old: Expression,
     pub new: Expression,
 }
 
-/// LEFT/RIGHT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LeftRightFunc {
     pub this: Expression,
     pub length: Expression,
 }
 
-/// REPEAT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RepeatFunc {
     pub this: Expression,
     pub times: Expression,
 }
 
-/// LPAD/RPAD function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PadFunc {
     pub this: Expression,
     pub length: Expression,
     pub fill: Option<Expression>,
 }
 
-/// SPLIT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SplitFunc {
     pub this: Expression,
     pub delimiter: Expression,
 }
 
-/// REGEXP_LIKE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpFunc {
     pub this: Expression,
     pub pattern: Expression,
     pub flags: Option<Expression>,
 }
 
-/// REGEXP_REPLACE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpReplaceFunc {
     pub this: Expression,
     pub pattern: Expression,
@@ -3245,114 +2362,76 @@ pub struct RegexpReplaceFunc {
     pub flags: Option<Expression>,
 }
 
-/// REGEXP_EXTRACT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpExtractFunc {
     pub this: Expression,
     pub pattern: Expression,
     pub group: Option<Expression>,
 }
 
-/// ROUND function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RoundFunc {
     pub this: Expression,
     pub decimals: Option<Expression>,
 }
 
-/// FLOOR function with optional scale and time unit (Druid: FLOOR(time TO unit))
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FloorFunc {
     pub this: Expression,
     pub scale: Option<Expression>,
-    /// Time unit for Druid-style FLOOR(time TO unit) syntax
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub to: Option<Expression>,
 }
 
-/// CEIL function with optional decimals and time unit (Druid: CEIL(time TO unit))
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CeilFunc {
     pub this: Expression,
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub decimals: Option<Expression>,
-    /// Time unit for Druid-style CEIL(time TO unit) syntax
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub to: Option<Expression>,
 }
 
-/// LOG function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LogFunc {
     pub this: Expression,
     pub base: Option<Expression>,
 }
 
-/// CURRENT_DATE (no arguments)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrentDate;
 
-/// CURRENT_TIME
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrentTime {
     pub precision: Option<u32>,
 }
 
-/// CURRENT_TIMESTAMP
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrentTimestamp {
     pub precision: Option<u32>,
-    /// If true, generate SYSDATE instead of CURRENT_TIMESTAMP (Oracle-specific)
-//     #[serde(default)]
     pub sysdate: bool,
 }
 
-/// CURRENT_TIMESTAMP_LTZ - Snowflake local timezone timestamp
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrentTimestampLTZ {
     pub precision: Option<u32>,
 }
 
-/// AT TIME ZONE expression for timezone conversion
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AtTimeZone {
-    /// The expression to convert
     pub this: Expression,
-    /// The target timezone
     pub zone: Expression,
 }
 
-/// DATE_ADD / DATE_SUB function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DateAddFunc {
     pub this: Expression,
     pub interval: Expression,
     pub unit: IntervalUnit,
 }
 
-/// DATEDIFF function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DateDiffFunc {
     pub this: Expression,
     pub expression: Expression,
     pub unit: Option<IntervalUnit>,
 }
 
-/// DATE_TRUNC function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DateTruncFunc {
     pub this: Expression,
     pub unit: DateTimeField,
 }
 
-/// EXTRACT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExtractFunc {
     pub this: Expression,
     pub field: DateTimeField,
 }
 
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DateTimeField {
     Year,
     Month,
@@ -3365,7 +2444,6 @@ pub enum DateTimeField {
     DayOfWeek,
     DayOfYear,
     Week,
-    /// Week with a modifier like WEEK(monday), WEEK(sunday)
     WeekWithModifier(String),
     Quarter,
     Epoch,
@@ -3374,140 +2452,77 @@ pub enum DateTimeField {
     TimezoneMinute,
     Date,
     Time,
-    /// Custom datetime field for dialect-specific or arbitrary fields
     Custom(String),
 }
 
-/// TO_DATE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToDateFunc {
     pub this: Expression,
     pub format: Option<Expression>,
 }
 
-/// TO_TIMESTAMP function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToTimestampFunc {
     pub this: Expression,
     pub format: Option<Expression>,
 }
 
-/// IF function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IfFunc {
     pub condition: Expression,
     pub true_value: Expression,
     pub false_value: Option<Expression>,
-    /// Original function name (IF, IFF, IIF) for round-trip preservation
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub original_name: Option<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// NVL2 function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Nvl2Func {
     pub this: Expression,
     pub true_value: Expression,
     pub false_value: Expression,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-// ============================================================================
-// Typed Aggregate Function types
-// ============================================================================
 
-/// Generic aggregate function base type
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AggFunc {
     pub this: Expression,
     pub distinct: bool,
     pub filter: Option<Expression>,
     pub order_by: Vec<Ordered>,
-    /// Original function name (case-preserving) when parsed from SQL
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub name: Option<String>,
-    /// IGNORE NULLS (true) or RESPECT NULLS (false), None if not specified
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub ignore_nulls: Option<bool>,
-    /// HAVING MAX/MIN expr inside aggregate (BigQuery syntax)
-    /// e.g., ANY_VALUE(fruit HAVING MAX sold) - (expression, is_max: true for MAX, false for MIN)
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub having_max: Option<(Box<Expression>, bool)>,
-    /// LIMIT inside aggregate (e.g., ARRAY_AGG(x ORDER BY y LIMIT 2))
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub limit: Option<Box<Expression>>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// COUNT function with optional star
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CountFunc {
     pub this: Option<Expression>,
     pub star: bool,
     pub distinct: bool,
     pub filter: Option<Expression>,
-    /// IGNORE NULLS (true) or RESPECT NULLS (false)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_nulls: Option<bool>,
-    /// Original function name for case preservation (e.g., "count" or "COUNT")
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub original_name: Option<String>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// GROUP_CONCAT function (MySQL style)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GroupConcatFunc {
     pub this: Expression,
     pub separator: Option<Expression>,
     pub order_by: Option<Vec<Ordered>>,
     pub distinct: bool,
     pub filter: Option<Expression>,
-    /// MySQL 8.0.19+: LIMIT n inside GROUP_CONCAT
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<Box<Expression>>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// STRING_AGG function (PostgreSQL/Standard SQL)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StringAggFunc {
     pub this: Expression,
-//     #[serde(default)]
     pub separator: Option<Expression>,
-//     #[serde(default)]
     pub order_by: Option<Vec<Ordered>>,
-//     #[serde(default)]
     pub distinct: bool,
-//     #[serde(default)]
     pub filter: Option<Expression>,
-    /// BigQuery LIMIT inside STRING_AGG
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<Box<Expression>>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// LISTAGG function (Oracle style)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ListAggFunc {
     pub this: Expression,
     pub separator: Option<Expression>,
@@ -3515,14 +2530,9 @@ pub struct ListAggFunc {
     pub order_by: Option<Vec<Ordered>>,
     pub distinct: bool,
     pub filter: Option<Expression>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// LISTAGG ON OVERFLOW behavior
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ListAggOverflow {
     Error,
     Truncate {
@@ -3531,20 +2541,13 @@ pub enum ListAggOverflow {
     },
 }
 
-/// SUM_IF / COUNT_IF function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SumIfFunc {
     pub this: Expression,
     pub condition: Expression,
     pub filter: Option<Expression>,
-    /// Inferred data type from type annotation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// APPROX_PERCENTILE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxPercentileFunc {
     pub this: Expression,
     pub percentile: Expression,
@@ -3552,8 +2555,6 @@ pub struct ApproxPercentileFunc {
     pub filter: Option<Expression>,
 }
 
-/// PERCENTILE_CONT / PERCENTILE_DISC function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PercentileFunc {
     pub this: Expression,
     pub percentile: Expression,
@@ -3561,193 +2562,105 @@ pub struct PercentileFunc {
     pub filter: Option<Expression>,
 }
 
-// ============================================================================
-// Typed Window Function types
-// ============================================================================
 
-/// ROW_NUMBER function (no arguments)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RowNumber;
 
-/// RANK function (DuckDB allows ORDER BY inside, Oracle allows hypothetical args with WITHIN GROUP)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rank {
-    /// DuckDB: RANK(ORDER BY col) - order by inside function
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_by: Option<Vec<Ordered>>,
-    /// Oracle hypothetical rank: RANK(val1, val2, ...) WITHIN GROUP (ORDER BY ...)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<Expression>,
 }
 
-/// DENSE_RANK function (Oracle allows hypothetical args with WITHIN GROUP)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DenseRank {
-    /// Oracle hypothetical rank: DENSE_RANK(val1, val2, ...) WITHIN GROUP (ORDER BY ...)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<Expression>,
 }
 
-/// NTILE function (DuckDB allows ORDER BY inside)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NTileFunc {
-    /// num_buckets is optional to support Databricks NTILE() without arguments
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub num_buckets: Option<Expression>,
-    /// DuckDB: NTILE(n ORDER BY col) - order by inside function
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_by: Option<Vec<Ordered>>,
 }
 
-/// LEAD / LAG function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LeadLagFunc {
     pub this: Expression,
     pub offset: Option<Expression>,
     pub default: Option<Expression>,
-    /// None = not specified, Some(true) = IGNORE NULLS, Some(false) = RESPECT NULLS
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_nulls: Option<bool>,
 }
 
-/// FIRST_VALUE / LAST_VALUE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ValueFunc {
     pub this: Expression,
-    /// None = not specified, Some(true) = IGNORE NULLS, Some(false) = RESPECT NULLS
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_nulls: Option<bool>,
-    /// ORDER BY inside the function parens (e.g., DuckDB: LAST_VALUE(x ORDER BY x))
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order_by: Vec<Ordered>,
 }
 
-/// NTH_VALUE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NthValueFunc {
     pub this: Expression,
     pub offset: Expression,
-    /// None = not specified, Some(true) = IGNORE NULLS, Some(false) = RESPECT NULLS
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_nulls: Option<bool>,
-    /// Snowflake FROM FIRST / FROM LAST clause
-    /// None = not specified, Some(true) = FROM FIRST, Some(false) = FROM LAST
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_first: Option<bool>,
 }
 
-/// PERCENT_RANK function (DuckDB allows ORDER BY inside, Oracle allows hypothetical args with WITHIN GROUP)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PercentRank {
-    /// DuckDB: PERCENT_RANK(ORDER BY col) - order by inside function
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_by: Option<Vec<Ordered>>,
-    /// Oracle hypothetical rank: PERCENT_RANK(val1, val2, ...) WITHIN GROUP (ORDER BY ...)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<Expression>,
 }
 
-/// CUME_DIST function (DuckDB allows ORDER BY inside, Oracle allows hypothetical args with WITHIN GROUP)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CumeDist {
-    /// DuckDB: CUME_DIST(ORDER BY col) - order by inside function
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_by: Option<Vec<Ordered>>,
-    /// Oracle hypothetical rank: CUME_DIST(val1, val2, ...) WITHIN GROUP (ORDER BY ...)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<Expression>,
 }
 
-// ============================================================================
-// Additional String Function types
-// ============================================================================
 
-/// POSITION/INSTR function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PositionFunc {
     pub substring: Expression,
     pub string: Expression,
     pub start: Option<Expression>,
 }
 
-// ============================================================================
-// Additional Math Function types
-// ============================================================================
 
-/// RANDOM function (no arguments)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Random;
 
-/// RAND function (optional seed, or Teradata RANDOM(lower, upper))
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rand {
     pub seed: Option<Box<Expression>>,
-    /// Teradata RANDOM lower bound
-//     #[serde(default)]
     pub lower: Option<Box<Expression>>,
-    /// Teradata RANDOM upper bound
-//     #[serde(default)]
     pub upper: Option<Box<Expression>>,
 }
 
-/// TRUNCATE / TRUNC function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TruncateFunc {
     pub this: Expression,
     pub decimals: Option<Expression>,
 }
 
-/// PI function (no arguments)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pi;
 
-// ============================================================================
-// Control Flow Function types
-// ============================================================================
 
-/// DECODE function (Oracle style)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DecodeFunc {
     pub this: Expression,
     pub search_results: Vec<(Expression, Expression)>,
     pub default: Option<Expression>,
 }
 
-// ============================================================================
-// Additional Date/Time Function types
-// ============================================================================
 
-/// DATE_FORMAT / FORMAT_DATE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DateFormatFunc {
     pub this: Expression,
     pub format: Expression,
 }
 
-/// FROM_UNIXTIME function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FromUnixtimeFunc {
     pub this: Expression,
     pub format: Option<Expression>,
 }
 
-/// UNIX_TIMESTAMP function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UnixTimestampFunc {
     pub this: Option<Expression>,
     pub format: Option<Expression>,
 }
 
-/// MAKE_DATE function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MakeDateFunc {
     pub year: Expression,
     pub month: Expression,
     pub day: Expression,
 }
 
-/// MAKE_TIMESTAMP function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MakeTimestampFunc {
     pub year: Expression,
     pub month: Expression,
@@ -3758,30 +2671,18 @@ pub struct MakeTimestampFunc {
     pub timezone: Option<Expression>,
 }
 
-/// LAST_DAY function with optional date part (for BigQuery granularity like WEEK(SUNDAY))
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LastDayFunc {
     pub this: Expression,
-    /// Optional date part for granularity (e.g., MONTH, YEAR, WEEK(SUNDAY))
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub unit: Option<DateTimeField>,
 }
 
-// ============================================================================
-// Array Function types
-// ============================================================================
 
-/// ARRAY constructor
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArrayConstructor {
     pub expressions: Vec<Expression>,
     pub bracket_notation: bool,
-    /// True if LIST keyword was used instead of ARRAY (DuckDB)
     pub use_list_keyword: bool,
 }
 
-/// ARRAY_SORT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArraySortFunc {
     pub this: Expression,
     pub comparator: Option<Expression>,
@@ -3789,184 +2690,109 @@ pub struct ArraySortFunc {
     pub nulls_first: Option<bool>,
 }
 
-/// ARRAY_JOIN / ARRAY_TO_STRING function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArrayJoinFunc {
     pub this: Expression,
     pub separator: Expression,
     pub null_replacement: Option<Expression>,
 }
 
-/// UNNEST function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UnnestFunc {
     pub this: Expression,
-    /// Additional arguments for multi-argument UNNEST (e.g., UNNEST(arr1, arr2))
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expressions: Vec<Expression>,
     pub with_ordinality: bool,
     pub alias: Option<Identifier>,
-    /// BigQuery: offset alias for WITH OFFSET AS <name>
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset_alias: Option<Identifier>,
-    /// Inferred type of the first UNNEST output column.
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
-    // #[ast(skip)]
     pub inferred_type: Option<DataType>,
 }
 
-/// ARRAY_FILTER function (with lambda)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArrayFilterFunc {
     pub this: Expression,
     pub filter: Expression,
 }
 
-/// ARRAY_TRANSFORM / TRANSFORM function (with lambda)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArrayTransformFunc {
     pub this: Expression,
     pub transform: Expression,
 }
 
-/// SEQUENCE / GENERATE_SERIES function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SequenceFunc {
     pub start: Expression,
     pub stop: Expression,
     pub step: Option<Expression>,
 }
 
-// ============================================================================
-// Struct Function types
-// ============================================================================
 
-/// STRUCT constructor
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StructConstructor {
     pub fields: Vec<(Option<Identifier>, Expression)>,
 }
 
-/// STRUCT_EXTRACT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StructExtractFunc {
     pub this: Expression,
     pub field: Identifier,
 }
 
-/// NAMED_STRUCT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NamedStructFunc {
     pub pairs: Vec<(Expression, Expression)>,
 }
 
-// ============================================================================
-// Map Function types
-// ============================================================================
 
-/// MAP constructor
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MapConstructor {
     pub keys: Vec<Expression>,
     pub values: Vec<Expression>,
-    /// Whether curly brace syntax was used (`{'a': 1}`) vs MAP function (`MAP(...)`)
-//     #[serde(default)]
     pub curly_brace_syntax: bool,
-    /// Whether MAP keyword was present (`MAP {'a': 1}`) vs bare curly braces (`{'a': 1}`)
-//     #[serde(default)]
     pub with_map_keyword: bool,
 }
 
-/// TRANSFORM_KEYS / TRANSFORM_VALUES function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TransformFunc {
     pub this: Expression,
     pub transform: Expression,
 }
 
-/// Function call with EMITS clause (Exasol)
-/// Used for JSON_EXTRACT(...) EMITS (col1 TYPE1, col2 TYPE2)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FunctionEmits {
-    /// The function call expression
     pub this: Expression,
-    /// The EMITS schema definition
     pub emits: Expression,
 }
 
-// ============================================================================
-// JSON Function types
-// ============================================================================
 
-/// JSON_EXTRACT / JSON_EXTRACT_SCALAR function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JsonExtractFunc {
     pub this: Expression,
     pub path: Expression,
     pub returning: Option<DataType>,
-    /// True if parsed from -> or ->> operator syntax
-//     #[serde(default)]
     pub arrow_syntax: bool,
-    /// True if parsed from #>> operator syntax (PostgreSQL JSONB path text extraction)
-//     #[serde(default)]
     pub hash_arrow_syntax: bool,
-    /// Wrapper option: WITH/WITHOUT [CONDITIONAL|UNCONDITIONAL] [ARRAY] WRAPPER
-//     #[serde(default)]
     pub wrapper_option: Option<String>,
-    /// Quotes handling: KEEP QUOTES or OMIT QUOTES
-//     #[serde(default)]
     pub quotes_option: Option<String>,
-    /// ON SCALAR STRING flag
-//     #[serde(default)]
     pub on_scalar_string: bool,
-    /// Error handling: NULL ON ERROR, ERROR ON ERROR, etc.
-//     #[serde(default)]
     pub on_error: Option<String>,
 }
 
-/// JSON path extraction
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JsonPathFunc {
     pub this: Expression,
     pub paths: Vec<Expression>,
 }
 
-/// JSON_OBJECT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JsonObjectFunc {
     pub pairs: Vec<(Expression, Expression)>,
     pub null_handling: Option<JsonNullHandling>,
-//     #[serde(default)]
     pub with_unique_keys: bool,
-//     #[serde(default)]
     pub returning_type: Option<DataType>,
-//     #[serde(default)]
     pub format_json: bool,
-//     #[serde(default)]
     pub encoding: Option<String>,
-    /// For JSON_OBJECT(*) syntax
-//     #[serde(default)]
     pub star: bool,
 }
 
-/// JSON null handling options
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum JsonNullHandling {
     NullOnNull,
     AbsentOnNull,
 }
 
-/// JSON_SET / JSON_INSERT function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JsonModifyFunc {
     pub this: Expression,
     pub path_values: Vec<(Expression, Expression)>,
 }
 
-/// JSON_ARRAYAGG function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JsonArrayAggFunc {
     pub this: Expression,
     pub order_by: Option<Vec<Ordered>>,
@@ -3974,8 +2800,6 @@ pub struct JsonArrayAggFunc {
     pub filter: Option<Expression>,
 }
 
-/// JSON_OBJECTAGG function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JsonObjectAggFunc {
     pub key: Expression,
     pub value: Expression,
@@ -3983,120 +2807,73 @@ pub struct JsonObjectAggFunc {
     pub filter: Option<Expression>,
 }
 
-// ============================================================================
-// Type Casting Function types
-// ============================================================================
 
-/// CONVERT function (SQL Server style)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConvertFunc {
     pub this: Expression,
     pub to: DataType,
     pub style: Option<Expression>,
 }
 
-// ============================================================================
-// Additional Expression types
-// ============================================================================
 
-/// Lambda expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LambdaExpr {
     pub parameters: Vec<Identifier>,
     pub body: Expression,
-    /// True if using DuckDB's LAMBDA x : expr syntax (vs x -> expr)
-//     #[serde(default)]
     pub colon: bool,
-    /// Optional type annotations for parameters (Snowflake: a int -> a + 1)
-    /// Maps parameter index to data type
-//     #[serde(default)]
     pub parameter_types: Vec<Option<DataType>>,
 }
 
-/// Parameter (parameterized queries)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Parameter {
     pub name: Option<String>,
     pub index: Option<u32>,
     pub style: ParameterStyle,
-    /// Whether the name was quoted (e.g., @"x" vs @x)
-//     #[serde(default)]
     pub quoted: bool,
-    /// Whether the name was string-quoted with single quotes (e.g., @'foo')
-//     #[serde(default)]
     pub string_quoted: bool,
-    /// Optional secondary expression for ${kind:name} syntax (Hive hiveconf variables)
-//     #[serde(default)]
     pub expression: Option<String>,
 }
 
-/// Parameter placeholder styles
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum ParameterStyle {
-    Question,     // ?
-    Dollar,       // $1, $2
-    DollarBrace,  // ${name} (Databricks, Hive template variables)
-    Brace,        // {name} (Spark/Databricks widget/template variables)
-    Colon,        // :name
-    At,           // @name
-    DoubleAt,     // @@name (system variables in MySQL/SQL Server)
-    DoubleDollar, // $$name
-    Percent,      // %s, %(name)s (PostgreSQL psycopg2 style)
+    Question,    
+    Dollar,      
+    DollarBrace, 
+    Brace,       
+    Colon,       
+    At,          
+    DoubleAt,    
+    DoubleDollar,
+    Percent,     
 }
 
-/// Placeholder expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Placeholder {
     pub index: Option<u32>,
 }
 
-/// Named argument in function call: name => value or name := value
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NamedArgument {
     pub name: Identifier,
     pub value: Expression,
-    /// The separator used: `=>`, `:=`, or `=`
     pub separator: NamedArgSeparator,
 }
 
-/// Separator style for named arguments
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum NamedArgSeparator {
-    /// `=>` (standard SQL, Snowflake, BigQuery)
     DArrow,
-    /// `:=` (Oracle, MySQL)
     ColonEq,
-    /// `=` (simple equals, some dialects)
     Eq,
 }
 
-/// TABLE ref or MODEL ref used as a function argument (BigQuery)
-/// e.g., GAP_FILL(TABLE device_data, ...) or ML.PREDICT(MODEL mydataset.mymodel, ...)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableArgument {
-    /// The keyword prefix: "TABLE" or "MODEL"
     pub prefix: String,
-    /// The table/model reference expression
     pub this: Expression,
 }
 
-/// SQL Comment preservation
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SqlComment {
     pub text: String,
     pub is_block: bool,
 }
 
-// ============================================================================
-// Additional Predicate types
-// ============================================================================
 
-/// SIMILAR TO expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SimilarToExpr {
     pub this: Expression,
     pub pattern: Expression,
@@ -4104,16 +2881,12 @@ pub struct SimilarToExpr {
     pub not: bool,
 }
 
-/// ANY / ALL quantified expression
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QuantifiedExpr {
     pub this: Expression,
     pub subquery: Expression,
     pub op: Option<QuantifiedOp>,
 }
 
-/// Comparison operator for quantified expressions
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum QuantifiedOp {
     Eq,
     Neq,
@@ -4123,103 +2896,55 @@ pub enum QuantifiedOp {
     Gte,
 }
 
-/// OVERLAPS expression
-/// Supports two forms:
-/// 1. Simple binary: a OVERLAPS b (this, expression are set)
-/// 2. Full ANSI: (a, b) OVERLAPS (c, d) (left_start, left_end, right_start, right_end are set)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OverlapsExpr {
-    /// Left operand for simple binary form
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub this: Option<Expression>,
-    /// Right operand for simple binary form
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub expression: Option<Expression>,
-    /// Left range start for full ANSI form
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub left_start: Option<Expression>,
-    /// Left range end for full ANSI form
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub left_end: Option<Expression>,
-    /// Right range start for full ANSI form
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub right_start: Option<Expression>,
-    /// Right range end for full ANSI form
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub right_end: Option<Expression>,
 }
 
-// ============================================================================
-// Array/Struct/Map access
-// ============================================================================
 
-/// Subscript access (array[index] or map[key])
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Subscript {
     pub this: Expression,
     pub index: Expression,
 }
 
-/// Dot access (struct.field)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DotAccess {
     pub this: Expression,
     pub field: Identifier,
 }
 
-/// Method call (expr.method(args))
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MethodCall {
     pub this: Expression,
     pub method: Identifier,
     pub args: Vec<Expression>,
 }
 
-/// Array slice (array[start:end])
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArraySlice {
     pub this: Expression,
     pub start: Option<Expression>,
     pub end: Option<Expression>,
 }
 
-// ============================================================================
-// DDL (Data Definition Language) Statements
-// ============================================================================
 
-/// ON COMMIT behavior for temporary tables
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum OnCommit {
-    /// ON COMMIT PRESERVE ROWS
     PreserveRows,
-    /// ON COMMIT DELETE ROWS
     DeleteRows,
 }
 
-/// TiDB `AUTO_RANDOM[(shard_bits[, range_bits])]` column attribute.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TiDBAutoRandom {
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shard_bits: Option<u64>,
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub range_bits: Option<u64>,
-    /// Whether the attribute was wrapped in a TiDB executable comment.
-//     #[serde(default)]
     pub executable_comment: bool,
 }
 
-/// A TiDB-specific table option and its source syntax.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TiDBTableOption {
     pub kind: TiDBTableOptionKind,
-    /// Whether the option was wrapped in a TiDB executable comment.
-//     #[serde(default)]
     pub executable_comment: bool,
 }
 
-/// TiDB table options supported by `CREATE TABLE` and applicable `ALTER TABLE` forms.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-// #[serde(tag = "type", rename_all = "snake_case")]
 pub enum TiDBTableOptionKind {
     ShardRowIdBits {
         bits: u64,
@@ -4230,14 +2955,12 @@ pub enum TiDBTableOptionKind {
     AutoRandomBase {
         value: u64,
     },
-    /// `None` represents `PLACEMENT POLICY = DEFAULT`.
     PlacementPolicy {
         policy: Option<Identifier>,
     },
     Ttl {
         column: Identifier,
         interval: Interval,
-//         #[serde(default, skip_serializing_if = "Option::is_none")]
         enabled: Option<bool>,
     },
     TtlEnable {
@@ -4248,133 +2971,57 @@ pub enum TiDBTableOptionKind {
     },
 }
 
-/// CREATE TABLE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateTable {
     pub name: TableRef,
-    /// ClickHouse: ON CLUSTER clause for distributed DDL
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_cluster: Option<OnCluster>,
     pub columns: Vec<ColumnDef>,
     pub constraints: Vec<TableConstraint>,
     pub if_not_exists: bool,
     pub temporary: bool,
     pub or_replace: bool,
-    /// Table modifier: DYNAMIC, ICEBERG, EXTERNAL, HYBRID (Snowflake)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub table_modifier: Option<String>,
     pub as_select: Option<Expression>,
-    /// Whether the AS SELECT was wrapped in parentheses
-//     #[serde(default)]
     pub as_select_parenthesized: bool,
-    /// ON COMMIT behavior for temporary tables
-//     #[serde(default)]
     pub on_commit: Option<OnCommit>,
-    /// Clone source table (e.g., CREATE TABLE t CLONE source_table)
-//     #[serde(default)]
     pub clone_source: Option<TableRef>,
-    /// Time travel AT/BEFORE clause for CLONE (e.g., AT(TIMESTAMP => '...'))
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clone_at_clause: Option<Expression>,
-    /// Whether this is a COPY operation (BigQuery) vs CLONE (Snowflake/Databricks)
-//     #[serde(default)]
     pub is_copy: bool,
-    /// Whether this is a SHALLOW CLONE (Databricks/Delta Lake)
-//     #[serde(default)]
     pub shallow_clone: bool,
-    /// Whether this is an explicit DEEP CLONE (Databricks/Delta Lake)
-//     #[serde(default)]
     pub deep_clone: bool,
-    /// Leading comments before the statement
-//     #[serde(default)]
     pub leading_comments: Vec<String>,
-    /// WITH properties (e.g., WITH (FORMAT='parquet'))
-//     #[serde(default)]
     pub with_properties: Vec<(String, String)>,
-    /// Teradata: table options after name before columns (comma-separated)
-//     #[serde(default)]
     pub teradata_post_name_options: Vec<String>,
-    /// Teradata: WITH DATA (true) or WITH NO DATA (false) after AS SELECT
-//     #[serde(default)]
     pub with_data: Option<bool>,
-    /// Teradata: AND STATISTICS (true) or AND NO STATISTICS (false)
-//     #[serde(default)]
     pub with_statistics: Option<bool>,
-    /// Teradata: Index specifications (NO PRIMARY INDEX, UNIQUE PRIMARY INDEX, etc.)
-//     #[serde(default)]
     pub teradata_indexes: Vec<TeradataIndex>,
-    /// WITH clause (CTEs) - for CREATE TABLE ... AS WITH ... SELECT ...
-//     #[serde(default)]
     pub with_cte: Option<With>,
-    /// Table properties like DEFAULT COLLATE (BigQuery)
-//     #[serde(default)]
     pub properties: Vec<Expression>,
-    /// PostgreSQL PARTITION OF property (e.g., CREATE TABLE t PARTITION OF parent ...)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_of: Option<Expression>,
-    /// TSQL: WITH(SYSTEM_VERSIONING=ON(...)) after column definitions
-//     #[serde(default)]
     pub post_table_properties: Vec<Expression>,
-    /// MySQL table options after column definitions (ENGINE=val, AUTO_INCREMENT=val, etc.)
-//     #[serde(default)]
     pub mysql_table_options: Vec<(String, String)>,
-    /// TiDB-specific table options after column definitions.
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tidb_table_options: Vec<TiDBTableOption>,
-    /// PostgreSQL INHERITS clause: INHERITS (parent1, parent2, ...)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inherits: Vec<TableRef>,
-    /// TSQL ON filegroup or ON filegroup (partition_column) clause
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_property: Option<OnProperty>,
-    /// Snowflake: COPY GRANTS clause to copy privileges from replaced table
-//     #[serde(default)]
     pub copy_grants: bool,
-    /// Snowflake: USING TEMPLATE expression for schema inference
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub using_template: Option<Box<Expression>>,
-    /// StarRocks: ROLLUP (r1(col1, col2), r2(col1))
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rollup: Option<RollupProperty>,
-    /// ClickHouse: UUID 'xxx' clause after table name
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uuid: Option<String>,
-    /// WITH PARTITION COLUMNS (col_name col_type, ...) — currently used by BigQuery
-    /// for hive-partitioned external tables. Not dialect-prefixed since the syntax
-    /// could appear in other engines.
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub with_partition_columns: Vec<ColumnDef>,
-    /// WITH CONNECTION `project.region.connection` — currently used by BigQuery
-    /// for external tables that reference a Cloud Resource connection.
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_connection: Option<TableRef>,
 }
 
-/// Teradata index specification for CREATE TABLE
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TeradataIndex {
-    /// Index kind: NoPrimary, Primary, PrimaryAmp, Unique, UniquePrimary
     pub kind: TeradataIndexKind,
-    /// Optional index name
     pub name: Option<String>,
-    /// Optional column list
     pub columns: Vec<String>,
 }
 
-/// Kind of Teradata index
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum TeradataIndexKind {
-    /// NO PRIMARY INDEX
     NoPrimary,
-    /// PRIMARY INDEX
     Primary,
-    /// PRIMARY AMP INDEX
     PrimaryAmp,
-    /// UNIQUE INDEX
     Unique,
-    /// UNIQUE PRIMARY INDEX
     UniquePrimary,
-    /// INDEX (secondary, non-primary)
     Secondary,
 }
 
@@ -4421,17 +3068,13 @@ impl CreateTable {
     }
 }
 
-/// Sort order for PRIMARY KEY ASC/DESC
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Serialize, Deserialize,
 )]
 pub enum SortOrder {
     Asc,
     Desc,
 }
 
-/// Type of column constraint for tracking order
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ConstraintType {
     NotNull,
     Null,
@@ -4445,124 +3088,54 @@ pub enum ConstraintType {
     References,
     Check,
     GeneratedAsIdentity,
-    /// Snowflake: TAG (key='value', ...)
     Tags,
-    /// Computed/generated column
     ComputedColumn,
-    /// TSQL temporal: GENERATED ALWAYS AS ROW START|END
     GeneratedAsRow,
-    /// MySQL: ON UPDATE expression
     OnUpdate,
-    /// PATH constraint for XMLTABLE/JSON_TABLE columns
     Path,
-    /// Redshift: ENCODE encoding_type
     Encode,
 }
 
-/// Column definition in CREATE TABLE
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ColumnDef {
     pub name: Identifier,
     pub data_type: DataType,
     pub nullable: Option<bool>,
     pub default: Option<Expression>,
     pub primary_key: bool,
-    /// Sort order for PRIMARY KEY (ASC/DESC)
-//     #[serde(default)]
     pub primary_key_order: Option<SortOrder>,
     pub unique: bool,
-    /// PostgreSQL 15+: UNIQUE NULLS NOT DISTINCT
-//     #[serde(default)]
     pub unique_nulls_not_distinct: bool,
     pub auto_increment: bool,
-    /// TiDB distributed primary-key allocation attribute.
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_random: Option<TiDBAutoRandom>,
     pub comment: Option<String>,
     pub constraints: Vec<ColumnConstraint>,
-    /// Track original order of constraints for accurate regeneration
-//     #[serde(default)]
     pub constraint_order: Vec<ConstraintType>,
-    /// Teradata: FORMAT 'pattern'
-//     #[serde(default)]
     pub format: Option<String>,
-    /// Teradata: TITLE 'title'
-//     #[serde(default)]
     pub title: Option<String>,
-    /// Teradata: INLINE LENGTH n
-//     #[serde(default)]
     pub inline_length: Option<u64>,
-    /// Teradata: COMPRESS or COMPRESS (values) or COMPRESS 'value'
-//     #[serde(default)]
     pub compress: Option<Vec<Expression>>,
-    /// Teradata: CHARACTER SET name
-//     #[serde(default)]
     pub character_set: Option<String>,
-    /// Teradata: UPPERCASE
-//     #[serde(default)]
     pub uppercase: bool,
-    /// Teradata: CASESPECIFIC / NOT CASESPECIFIC (None = not specified, Some(true) = CASESPECIFIC, Some(false) = NOT CASESPECIFIC)
-//     #[serde(default)]
     pub casespecific: Option<bool>,
-    /// Snowflake: AUTOINCREMENT START value
-//     #[serde(default)]
     pub auto_increment_start: Option<Box<Expression>>,
-    /// Snowflake: AUTOINCREMENT INCREMENT value
-//     #[serde(default)]
     pub auto_increment_increment: Option<Box<Expression>>,
-    /// Snowflake: AUTOINCREMENT ORDER/NOORDER (true = ORDER, false = NOORDER, None = not specified)
-//     #[serde(default)]
     pub auto_increment_order: Option<bool>,
-    /// MySQL: UNSIGNED modifier
-//     #[serde(default)]
     pub unsigned: bool,
-    /// MySQL: ZEROFILL modifier
-//     #[serde(default)]
     pub zerofill: bool,
-    /// MySQL: ON UPDATE expression (e.g., ON UPDATE CURRENT_TIMESTAMP)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_update: Option<Expression>,
-    /// MySQL: column VISIBLE/INVISIBLE modifier.
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visible: Option<bool>,
-    /// Named constraint for UNIQUE (e.g., CONSTRAINT must_be_different UNIQUE)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unique_constraint_name: Option<String>,
-    /// Named constraint for NOT NULL (e.g., CONSTRAINT present NOT NULL)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub not_null_constraint_name: Option<String>,
-    /// Named constraint for PRIMARY KEY (e.g., CONSTRAINT pk_name PRIMARY KEY)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub primary_key_constraint_name: Option<String>,
-    /// Named constraint for CHECK (e.g., CONSTRAINT chk_name CHECK(...))
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check_constraint_name: Option<String>,
-    /// BigQuery: OPTIONS (key=value, ...) on column
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<Expression>,
-    /// SQLite: Column definition without explicit type
-//     #[serde(default)]
     pub no_type: bool,
-    /// Redshift: ENCODE encoding_type (e.g., ZSTD, DELTA, LZO, etc.)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
-    /// ClickHouse: CODEC(LZ4HC(9), ZSTD, DELTA)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codec: Option<String>,
-    /// ClickHouse: EPHEMERAL [expr] modifier
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ephemeral: Option<Option<Box<Expression>>>,
-    /// ClickHouse: MATERIALIZED expr modifier
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub materialized_expr: Option<Box<Expression>>,
-    /// ClickHouse: ALIAS expr modifier
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alias_expr: Option<Box<Expression>>,
-    /// ClickHouse: TTL expr modifier on columns
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ttl_expr: Option<Box<Expression>>,
-    /// TSQL: NOT FOR REPLICATION
-//     #[serde(default)]
     pub not_for_replication: bool,
 }
 
@@ -4613,8 +3186,6 @@ impl ColumnDef {
     }
 }
 
-/// Column-level constraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ColumnConstraint {
     NotNull,
     Null,
@@ -4626,278 +3197,147 @@ pub enum ColumnConstraint {
     GeneratedAsIdentity(GeneratedAsIdentity),
     Collate(Identifier),
     Comment(String),
-    /// Snowflake: TAG (key='value', ...)
     Tags(Tags),
-    /// Computed/generated column: GENERATED ALWAYS AS (expr) STORED|VIRTUAL (MySQL/PostgreSQL)
-    /// or AS (expr) PERSISTED [NOT NULL] (TSQL)
     ComputedColumn(ComputedColumn),
-    /// TSQL temporal: GENERATED ALWAYS AS ROW START|END [HIDDEN]
     GeneratedAsRow(GeneratedAsRow),
-    /// PATH constraint for XMLTABLE/JSON_TABLE columns: PATH 'xpath'
     Path(Expression),
 }
 
-/// Computed/generated column constraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComputedColumn {
-    /// The expression that computes the column value
     pub expression: Box<Expression>,
-    /// PERSISTED (TSQL) or STORED (MySQL/PostgreSQL) = true; VIRTUAL = false; None = not specified
-//     #[serde(default)]
     pub persisted: bool,
-    /// NOT NULL (TSQL computed columns)
-//     #[serde(default)]
     pub not_null: bool,
-    /// The persistence keyword used: "STORED", "VIRTUAL", or "PERSISTED"
-    /// When None, defaults to dialect-appropriate output
-//     #[serde(default)]
     pub persistence_kind: Option<String>,
-    /// Optional data type for SingleStore: AS (expr) PERSISTED TYPE NOT NULL
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data_type: Option<DataType>,
 }
 
-/// TSQL temporal column constraint: GENERATED ALWAYS AS ROW START|END [HIDDEN]
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GeneratedAsRow {
-    /// true = ROW START, false = ROW END
     pub start: bool,
-    /// HIDDEN modifier
-//     #[serde(default)]
     pub hidden: bool,
 }
 
-/// Generated identity column constraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GeneratedAsIdentity {
-    /// True for ALWAYS, False for BY DEFAULT
     pub always: bool,
-    /// ON NULL (only valid with BY DEFAULT)
     pub on_null: bool,
-    /// START WITH value
     pub start: Option<Box<Expression>>,
-    /// INCREMENT BY value
     pub increment: Option<Box<Expression>>,
-    /// MINVALUE
     pub minvalue: Option<Box<Expression>>,
-    /// MAXVALUE
     pub maxvalue: Option<Box<Expression>>,
-    /// CYCLE option - Some(true) = CYCLE, Some(false) = NO CYCLE, None = not specified
     pub cycle: Option<bool>,
 }
 
-/// Constraint modifiers (shared between table-level constraints)
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Default, PartialEq, Serialize, Deserialize,
 )]
 pub struct ConstraintModifiers {
-    /// ENFORCED / NOT ENFORCED
     pub enforced: Option<bool>,
-    /// DEFERRABLE / NOT DEFERRABLE
     pub deferrable: Option<bool>,
-    /// INITIALLY DEFERRED / INITIALLY IMMEDIATE
     pub initially_deferred: Option<bool>,
-    /// NORELY (Oracle)
     pub norely: bool,
-    /// RELY (Oracle)
     pub rely: bool,
-    /// USING index type (MySQL): BTREE or HASH
-//     #[serde(default)]
     pub using: Option<String>,
-    /// True if USING appeared before columns (MySQL: INDEX USING BTREE (col) vs INDEX (col) USING BTREE)
-//     #[serde(default)]
     pub using_before_columns: bool,
-    /// MySQL index COMMENT 'text'
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
-    /// MySQL index VISIBLE/INVISIBLE
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visible: Option<bool>,
-    /// MySQL ENGINE_ATTRIBUTE = 'value'
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub engine_attribute: Option<String>,
-    /// MySQL WITH PARSER name
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_parser: Option<String>,
-    /// PostgreSQL NOT VALID (constraint is not validated against existing data)
-//     #[serde(default)]
     pub not_valid: bool,
-    /// TSQL CLUSTERED/NONCLUSTERED modifier
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clustered: Option<String>,
-    /// SQLite ON CONFLICT clause: ROLLBACK, ABORT, FAIL, IGNORE, or REPLACE
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_conflict: Option<String>,
-    /// TSQL WITH options (e.g., PAD_INDEX=ON, STATISTICS_NORECOMPUTE=OFF)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub with_options: Vec<(String, String)>,
-    /// TSQL ON filegroup (e.g., ON [INDEX], ON [PRIMARY])
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_filegroup: Option<Identifier>,
 }
 
-/// Table-level constraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum TableConstraint {
     PrimaryKey {
         name: Option<Identifier>,
         columns: Vec<Identifier>,
-        /// Databricks primary-key columns marked with the TIMESERIES attribute.
-//         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         timeseries_columns: Vec<Identifier>,
-        /// INCLUDE (columns) - non-key columns included in the index (PostgreSQL)
-//         #[serde(default)]
         include_columns: Vec<Identifier>,
-//         #[serde(default)]
         modifiers: ConstraintModifiers,
-        /// Whether the CONSTRAINT keyword was used (vs MySQL's `PRIMARY KEY name (cols)` syntax)
-//         #[serde(default)]
         has_constraint_keyword: bool,
     },
     Unique {
         name: Option<Identifier>,
         columns: Vec<Identifier>,
-        /// Whether columns are parenthesized (false for UNIQUE idx_name without parens)
-//         #[serde(default)]
         columns_parenthesized: bool,
-//         #[serde(default)]
         modifiers: ConstraintModifiers,
-        /// Whether the CONSTRAINT keyword was used (vs MySQL's `UNIQUE name (cols)` syntax)
-//         #[serde(default)]
         has_constraint_keyword: bool,
-        /// PostgreSQL 15+: NULLS NOT DISTINCT
-//         #[serde(default)]
         nulls_not_distinct: bool,
     },
     ForeignKey {
         name: Option<Identifier>,
         columns: Vec<Identifier>,
-//         #[serde(default)]
         references: Option<ForeignKeyRef>,
-        /// ON DELETE action when REFERENCES is absent
-//         #[serde(default)]
         on_delete: Option<ReferentialAction>,
-        /// ON UPDATE action when REFERENCES is absent
-//         #[serde(default)]
         on_update: Option<ReferentialAction>,
-//         #[serde(default)]
         modifiers: ConstraintModifiers,
     },
     Check {
         name: Option<Identifier>,
         expression: Expression,
-//         #[serde(default)]
         modifiers: ConstraintModifiers,
     },
-    /// ClickHouse ASSUME constraint (query optimization assumption)
     Assume {
         name: Option<Identifier>,
         expression: Expression,
     },
-    /// TSQL named DEFAULT constraint: CONSTRAINT name DEFAULT value FOR column
     Default {
         name: Option<Identifier>,
         expression: Expression,
         column: Identifier,
     },
-    /// INDEX / KEY constraint (MySQL)
     Index {
         name: Option<Identifier>,
         columns: Vec<Identifier>,
-        /// Expression-capable index key parts. This is used when an index contains
-        /// functional key parts that cannot be represented by `columns`.
-//         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         key_parts: Vec<IndexKeyPart>,
-        /// Index kind: UNIQUE, FULLTEXT, SPATIAL, etc.
-//         #[serde(default)]
         kind: Option<String>,
-//         #[serde(default)]
         modifiers: ConstraintModifiers,
-        /// True if KEY keyword was used instead of INDEX
-//         #[serde(default)]
         use_key_keyword: bool,
-        /// ClickHouse: indexed expression (instead of columns)
-//         #[serde(default, skip_serializing_if = "Option::is_none")]
         expression: Option<Box<Expression>>,
-        /// ClickHouse: TYPE type_func(args)
-//         #[serde(default, skip_serializing_if = "Option::is_none")]
         index_type: Option<Box<Expression>>,
-        /// ClickHouse: GRANULARITY n
-//         #[serde(default, skip_serializing_if = "Option::is_none")]
         granularity: Option<Box<Expression>>,
     },
-    /// ClickHouse PROJECTION definition
     Projection {
         name: Identifier,
         expression: Expression,
     },
-    /// PostgreSQL LIKE clause: LIKE source_table [INCLUDING|EXCLUDING options]
     Like {
         source: TableRef,
-        /// Options as (INCLUDING|EXCLUDING, property) pairs
         options: Vec<(LikeOptionAction, String)>,
     },
-    /// TSQL PERIOD FOR SYSTEM_TIME (start_col, end_col)
     PeriodForSystemTime {
         start_col: Identifier,
         end_col: Identifier,
     },
-    /// PostgreSQL EXCLUDE constraint
-    /// EXCLUDE [USING method] (element WITH operator, ...) [INCLUDE (cols)] [WHERE (expr)] [WITH (params)]
     Exclude {
         name: Option<Identifier>,
-        /// Index access method (gist, btree, etc.)
-//         #[serde(default)]
         using: Option<String>,
-        /// Elements: (expression, operator) pairs
         elements: Vec<ExcludeElement>,
-        /// INCLUDE columns
-//         #[serde(default)]
         include_columns: Vec<Identifier>,
-        /// WHERE predicate
-//         #[serde(default)]
         where_clause: Option<Box<Expression>>,
-        /// WITH (storage_parameters)
-//         #[serde(default)]
         with_params: Vec<(String, String)>,
-        /// USING INDEX TABLESPACE tablespace_name
-//         #[serde(default)]
         using_index_tablespace: Option<String>,
-//         #[serde(default)]
         modifiers: ConstraintModifiers,
     },
-    /// Snowflake TAG clause: TAG (key='value', key2='value2')
     Tags(Tags),
-    /// PostgreSQL table-level INITIALLY DEFERRED/INITIALLY IMMEDIATE
-    /// This is a standalone clause at the end of the CREATE TABLE that sets the default
-    /// for all deferrable constraints in the table
     InitiallyDeferred {
-        /// true = INITIALLY DEFERRED, false = INITIALLY IMMEDIATE
         deferred: bool,
     },
 }
 
-/// Element in an EXCLUDE constraint: expression WITH operator
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExcludeElement {
-    /// The column expression (may include operator class, ordering, nulls)
     pub expression: String,
-    /// The operator (e.g., &&, =)
     pub operator: String,
 }
 
-/// Action for LIKE clause options
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum LikeOptionAction {
     Including,
     Excluding,
 }
 
-/// MATCH type for foreign keys
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum MatchType {
     Full,
@@ -4905,36 +3345,20 @@ pub enum MatchType {
     Simple,
 }
 
-/// Foreign key reference
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ForeignKeyRef {
     pub table: TableRef,
     pub columns: Vec<Identifier>,
     pub on_delete: Option<ReferentialAction>,
     pub on_update: Option<ReferentialAction>,
-    /// True if ON UPDATE appears before ON DELETE in the original SQL
-//     #[serde(default)]
     pub on_update_first: bool,
-    /// MATCH clause (FULL, PARTIAL, SIMPLE)
-//     #[serde(default)]
     pub match_type: Option<MatchType>,
-    /// True if MATCH appears after ON DELETE/ON UPDATE clauses
-//     #[serde(default)]
     pub match_after_actions: bool,
-    /// CONSTRAINT name (e.g., CONSTRAINT fk_name REFERENCES ...)
-//     #[serde(default)]
     pub constraint_name: Option<String>,
-    /// DEFERRABLE / NOT DEFERRABLE
-//     #[serde(default)]
     pub deferrable: Option<bool>,
-    /// Snowflake: FOREIGN KEY REFERENCES (includes FOREIGN KEY keywords before REFERENCES)
-//     #[serde(default)]
     pub has_foreign_key_keywords: bool,
 }
 
-/// Referential action for foreign keys
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum ReferentialAction {
     Cascade,
@@ -4944,33 +3368,16 @@ pub enum ReferentialAction {
     NoAction,
 }
 
-/// DROP TABLE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropTable {
     pub names: Vec<TableRef>,
     pub if_exists: bool,
     pub cascade: bool,
-    /// Oracle: CASCADE CONSTRAINTS
-//     #[serde(default)]
     pub cascade_constraints: bool,
-    /// Oracle: PURGE
-//     #[serde(default)]
     pub purge: bool,
-    /// Comments that appear before the DROP keyword (e.g., leading line comments)
-//     #[serde(default)]
     pub leading_comments: Vec<String>,
-    /// TSQL: OBJECT_ID arguments for reconstructing IF OBJECT_ID(...) IS NOT NULL pattern
-    /// When set, TSQL generator outputs IF NOT OBJECT_ID(...) IS NULL BEGIN DROP TABLE ...; END
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub object_id_args: Option<String>,
-    /// ClickHouse: SYNC modifier
-//     #[serde(default)]
     pub sync: bool,
-    /// Snowflake: DROP ICEBERG TABLE
-//     #[serde(default)]
     pub iceberg: bool,
-    /// RESTRICT modifier (opposite of CASCADE)
-//     #[serde(default)]
     pub restrict: bool,
 }
 
@@ -4991,33 +3398,19 @@ impl DropTable {
     }
 }
 
-/// UNDROP object statement (Snowflake, ClickHouse)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Undrop {
-    /// The object kind, e.g. "TABLE", "SCHEMA", "DATABASE", "DYNAMIC TABLE"
     pub kind: String,
-    /// The object name
     pub name: TableRef,
-    /// IF EXISTS clause
-//     #[serde(default)]
     pub if_exists: bool,
-    /// Snowflake: optional RENAME TO target
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rename_to: Option<TableRef>,
 }
 
-/// Partition scope for a TiDB `SPLIT TABLE` statement.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-// #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SplitTablePartitionScope {
     Table,
     AllPartitions,
     Partitions { names: Vec<Identifier> },
 }
 
-/// Split-point specification for a TiDB `SPLIT TABLE` statement.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
-// #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SplitTableMode {
     Between {
         lower: Vec<Expression>,
@@ -5029,49 +3422,27 @@ pub enum SplitTableMode {
     },
 }
 
-/// TiDB `SPLIT [PARTITION] TABLE` statement.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SplitTable {
     pub table: TableRef,
     pub partition_scope: SplitTablePartitionScope,
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub index: Option<Identifier>,
     pub mode: SplitTableMode,
 }
 
-/// TiDB `FLASHBACK TABLE table [TO new_name]` statement.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FlashbackTable {
     pub table: TableRef,
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rename_to: Option<Identifier>,
 }
 
-/// ALTER TABLE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlterTable {
     pub name: TableRef,
     pub actions: Vec<AlterTableAction>,
-    /// IF EXISTS clause
-//     #[serde(default)]
     pub if_exists: bool,
-    /// MySQL: ALGORITHM=INPLACE|COPY|DEFAULT|INSTANT
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub algorithm: Option<String>,
-    /// MySQL: LOCK=NONE|SHARED|DEFAULT|EXCLUSIVE
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lock: Option<String>,
-    /// TSQL: WITH CHECK / WITH NOCHECK modifier before ADD CONSTRAINT
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_check: Option<String>,
-    /// Hive: PARTITION clause before actions (e.g., ALTER TABLE x PARTITION(y=z) ADD COLUMN ...)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition: Option<Vec<(Identifier, Expression)>>,
-    /// ClickHouse: ON CLUSTER clause for distributed DDL
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_cluster: Option<OnCluster>,
-    /// Snowflake: ALTER ICEBERG TABLE
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub table_modifier: Option<String>,
 }
 
@@ -5091,15 +3462,11 @@ impl AlterTable {
     }
 }
 
-/// Column position for ADD COLUMN (MySQL/MariaDB)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ColumnPosition {
     First,
     After(Identifier),
 }
 
-/// Actions for ALTER TABLE
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum AlterTableAction {
     AddColumn {
         column: ColumnDef,
@@ -5119,11 +3486,8 @@ pub enum AlterTableAction {
     AlterColumn {
         name: Identifier,
         action: AlterColumnAction,
-        /// Whether this was parsed from MODIFY COLUMN syntax (MySQL)
-//         #[serde(default)]
         use_modify_keyword: bool,
     },
-    /// MySQL/TiDB `MODIFY [COLUMN]` with a complete replacement column definition.
     ModifyColumn {
         column: ColumnDef,
         if_exists: bool,
@@ -5135,196 +3499,129 @@ pub enum AlterTableAction {
         name: Identifier,
         if_exists: bool,
     },
-    /// DROP FOREIGN KEY action (Oracle/MySQL): ALTER TABLE t DROP FOREIGN KEY fk_name
     DropForeignKey {
         name: Identifier,
     },
-    /// DROP PARTITION action (Hive/BigQuery)
     DropPartition {
-        /// List of partitions to drop (each partition is a list of key=value pairs)
         partitions: Vec<Vec<(Identifier, Expression)>>,
         if_exists: bool,
     },
-    /// ADD PARTITION action (Hive/Spark)
     AddPartition {
-        /// The partition expression
         partition: Expression,
         if_not_exists: bool,
         location: Option<Expression>,
     },
-    /// DELETE action (BigQuery): ALTER TABLE t DELETE WHERE condition
     Delete {
         where_clause: Expression,
     },
-    /// SWAP WITH action (Snowflake): ALTER TABLE a SWAP WITH b
     SwapWith(TableRef),
-    /// SET property action (Snowflake): ALTER TABLE t SET property=value
     SetProperty {
         properties: Vec<(String, Expression)>,
     },
-    /// UNSET property action (Snowflake): ALTER TABLE t UNSET property
     UnsetProperty {
         properties: Vec<String>,
     },
-    /// CLUSTER BY action (Snowflake): ALTER TABLE t CLUSTER BY (col1, col2)
     ClusterBy {
         expressions: Vec<Expression>,
     },
-    /// SET TAG action (Snowflake): ALTER TABLE t SET TAG key='value'
     SetTag {
         expressions: Vec<(String, Expression)>,
     },
-    /// UNSET TAG action (Snowflake): ALTER TABLE t UNSET TAG key1, key2
     UnsetTag {
         names: Vec<String>,
     },
-    /// SET with parenthesized options (TSQL): ALTER TABLE t SET (SYSTEM_VERSIONING=ON, ...)
     SetOptions {
         expressions: Vec<Expression>,
     },
-    /// ALTER INDEX action (MySQL): ALTER TABLE t ALTER INDEX i VISIBLE/INVISIBLE
     AlterIndex {
         name: Identifier,
         visible: bool,
     },
-    /// PostgreSQL: ALTER TABLE t SET LOGGED/UNLOGGED/WITHOUT CLUSTER/WITHOUT OIDS/ACCESS METHOD/TABLESPACE
     SetAttribute {
         attribute: String,
     },
-    /// Snowflake: ALTER TABLE t SET STAGE_FILE_FORMAT = (options)
     SetStageFileFormat {
         options: Option<Expression>,
     },
-    /// Snowflake: ALTER TABLE t SET STAGE_COPY_OPTIONS = (options)
     SetStageCopyOptions {
         options: Option<Expression>,
     },
-    /// Hive/Spark: ADD COLUMNS (col1 TYPE, col2 TYPE) [CASCADE]
     AddColumns {
         columns: Vec<ColumnDef>,
         cascade: bool,
     },
-    /// Spark/Databricks: DROP COLUMNS (col1, col2, ...)
     DropColumns {
         names: Vec<Identifier>,
     },
-    /// Hive/MySQL/SingleStore: CHANGE [COLUMN] old_name new_name [data_type] [COMMENT 'comment']
-    /// In SingleStore, data_type can be omitted for simple column renames
     ChangeColumn {
         old_name: Identifier,
         new_name: Identifier,
-//         #[serde(default, skip_serializing_if = "Option::is_none")]
         data_type: Option<DataType>,
         comment: Option<String>,
-//         #[serde(default)]
         cascade: bool,
     },
-    /// Redshift: ALTER TABLE t ALTER SORTKEY AUTO|NONE|(col1, col2)
-    /// Also: ALTER TABLE t ALTER COMPOUND SORTKEY (col1, col2)
     AlterSortKey {
-        /// AUTO or NONE keyword
         this: Option<String>,
-        /// Column list for (col1, col2) syntax
         expressions: Vec<Expression>,
-        /// Whether COMPOUND keyword was present
         compound: bool,
     },
-    /// Redshift: ALTER TABLE t ALTER DISTSTYLE ALL|EVEN|AUTO|KEY
-    /// Also: ALTER TABLE t ALTER DISTSTYLE KEY DISTKEY col
-    /// Also: ALTER TABLE t ALTER DISTKEY col (shorthand for DISTSTYLE KEY DISTKEY col)
     AlterDistStyle {
-        /// Distribution style: ALL, EVEN, AUTO, or KEY
         style: String,
-        /// DISTKEY column (only when style is KEY)
         distkey: Option<Identifier>,
     },
-    /// Redshift: ALTER TABLE t SET TABLE PROPERTIES ('a' = '5', 'b' = 'c')
     SetTableProperties {
         properties: Vec<(Expression, Expression)>,
     },
-    /// Redshift: ALTER TABLE t SET LOCATION 's3://bucket/folder/'
     SetLocation {
         location: String,
     },
-    /// Redshift: ALTER TABLE t SET FILE FORMAT AVRO
     SetFileFormat {
         format: String,
     },
-    /// ClickHouse: ALTER TABLE t REPLACE PARTITION expr FROM source_table
     ReplacePartition {
         partition: Expression,
         source: Option<Box<Expression>>,
     },
-    /// Set a TiDB-specific table option. `force` is valid for `AUTO_RANDOM_BASE`.
     SetTiDBTableOption {
         option: TiDBTableOption,
-//         #[serde(default)]
         force: bool,
     },
-    /// TiDB `REMOVE TTL`.
     RemoveTiDBTtl {
-//         #[serde(default)]
         executable_comment: bool,
     },
-    /// Raw SQL for dialect-specific ALTER TABLE actions (e.g., ClickHouse UPDATE/DELETE/DETACH/etc.)
     Raw {
         sql: String,
     },
 }
 
-/// Actions for ALTER COLUMN
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum AlterColumnAction {
     SetDataType {
         data_type: DataType,
-        /// USING expression for type conversion (PostgreSQL)
         using: Option<Expression>,
-        /// COLLATE clause (TSQL: ALTER COLUMN col TYPE COLLATE collation_name)
-//         #[serde(default, skip_serializing_if = "Option::is_none")]
         collate: Option<String>,
     },
     SetDefault(Expression),
     DropDefault,
     SetNotNull,
     DropNotNull,
-    /// Set column comment
     Comment(String),
-    /// MySQL: SET VISIBLE
     SetVisible,
-    /// MySQL: SET INVISIBLE
     SetInvisible,
 }
 
-/// CREATE INDEX statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateIndex {
     pub name: Identifier,
     pub table: TableRef,
     pub columns: Vec<IndexColumn>,
-    /// Expression-capable index key parts. This is used when an index contains
-    /// functional key parts that cannot be represented by `columns`.
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key_parts: Vec<IndexKeyPart>,
     pub unique: bool,
     pub if_not_exists: bool,
     pub using: Option<String>,
-    /// TSQL CLUSTERED/NONCLUSTERED modifier
-//     #[serde(default)]
     pub clustered: Option<String>,
-    /// PostgreSQL CONCURRENTLY modifier
-//     #[serde(default)]
     pub concurrently: bool,
-    /// PostgreSQL WHERE clause for partial indexes
-//     #[serde(default)]
     pub where_clause: Option<Box<Expression>>,
-    /// PostgreSQL INCLUDE columns
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub include_columns: Vec<Identifier>,
-    /// TSQL WITH options (e.g., allow_page_locks=on)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub with_options: Vec<(String, String)>,
-    /// TSQL ON filegroup or partition scheme (e.g., ON PRIMARY, ON X([y]))
-//     #[serde(default)]
     pub on_filegroup: Option<String>,
 }
 
@@ -5348,45 +3645,27 @@ impl CreateIndex {
     }
 }
 
-/// Index column specification
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IndexColumn {
     pub column: Identifier,
     pub desc: bool,
-    /// Explicit ASC keyword was present
-//     #[serde(default)]
     pub asc: bool,
     pub nulls_first: Option<bool>,
-    /// PostgreSQL operator class (e.g., varchar_pattern_ops, public.gin_trgm_ops)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opclass: Option<String>,
 }
 
-/// An expression-capable index key part.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IndexKeyPart {
     pub expression: Box<Expression>,
-    /// MySQL column prefix length, for example the `16` in `name(16)`.
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefix_length: Option<String>,
     pub desc: bool,
-    /// Explicit ASC keyword was present.
-//     #[serde(default)]
     pub asc: bool,
     pub nulls_first: Option<bool>,
-    /// PostgreSQL operator class (e.g., varchar_pattern_ops, public.gin_trgm_ops).
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opclass: Option<String>,
 }
 
-/// DROP INDEX statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropIndex {
     pub name: TableRef,
     pub table: Option<TableRef>,
     pub if_exists: bool,
-    /// PostgreSQL CONCURRENTLY modifier
-//     #[serde(default)]
     pub concurrently: bool,
 }
 
@@ -5401,13 +3680,9 @@ impl DropIndex {
     }
 }
 
-/// View column definition with optional COMMENT and OPTIONS (BigQuery)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ViewColumn {
     pub name: Identifier,
     pub comment: Option<String>,
-    /// BigQuery: OPTIONS (key=value, ...) on column
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<Expression>,
 }
 
@@ -5429,91 +3704,38 @@ impl ViewColumn {
     }
 }
 
-/// CREATE VIEW statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateView {
     pub name: TableRef,
     pub columns: Vec<ViewColumn>,
     pub query: Expression,
     pub or_replace: bool,
-    /// TSQL: CREATE OR ALTER
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub or_alter: bool,
     pub if_not_exists: bool,
     pub materialized: bool,
     pub temporary: bool,
-    /// Snowflake: SECURE VIEW
-//     #[serde(default)]
     pub secure: bool,
-    /// MySQL: ALGORITHM=UNDEFINED/MERGE/TEMPTABLE
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub algorithm: Option<String>,
-    /// MySQL: DEFINER=user@host
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub definer: Option<String>,
-    /// MySQL: SQL SECURITY DEFINER/INVOKER; Presto: SECURITY DEFINER/INVOKER
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub security: Option<FunctionSecurity>,
-    /// True for MySQL-style "SQL SECURITY", false for Presto-style "SECURITY"
-//     #[serde(default = "default_true")]
     pub security_sql_style: bool,
-    /// True when SQL SECURITY appears after the view name (not before VIEW keyword)
-//     #[serde(default)]
     pub security_after_name: bool,
-    /// Whether the query was parenthesized: AS (SELECT ...)
-//     #[serde(default)]
     pub query_parenthesized: bool,
-    /// Teradata: LOCKING mode (ROW, TABLE, DATABASE)
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub locking_mode: Option<String>,
-    /// Teradata: LOCKING access type (ACCESS, READ, WRITE)
-//     #[serde(skip_serializing_if = "Option::is_none")]
     pub locking_access: Option<String>,
-    /// Snowflake: COPY GRANTS
-//     #[serde(default)]
     pub copy_grants: bool,
-    /// Snowflake: COMMENT = 'text'
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub comment: Option<String>,
-    /// Snowflake: WITH ROW ACCESS POLICY ... clause
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub row_access_policy: Option<String>,
-    /// Snowflake: TAG (name='value', ...)
-//     #[serde(default)]
     pub tags: Vec<(String, String)>,
-    /// BigQuery: OPTIONS (key=value, ...)
-//     #[serde(default)]
     pub options: Vec<Expression>,
-    /// Doris: BUILD IMMEDIATE/DEFERRED for materialized views
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub build: Option<String>,
-    /// Doris: REFRESH property for materialized views
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub refresh: Option<Box<RefreshTriggerProperty>>,
-    /// Doris: Schema with typed column definitions for materialized views
-    /// This is used instead of `columns` when the view has typed column definitions
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub schema: Option<Box<Schema>>,
-    /// Doris: KEY (columns) for materialized views
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub unique_key: Option<Box<UniqueKeyProperty>>,
-    /// Redshift: WITH NO SCHEMA BINDING
-//     #[serde(default)]
     pub no_schema_binding: bool,
-    /// Redshift: AUTO REFRESH YES|NO for materialized views
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub auto_refresh: Option<bool>,
-    /// ClickHouse: POPULATE / EMPTY before AS in materialized views
-//     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub clickhouse_population: Option<String>,
-    /// ClickHouse: ON CLUSTER clause
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_cluster: Option<OnCluster>,
-    /// ClickHouse: TO destination_table
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_table: Option<TableRef>,
-    /// ClickHouse: Table properties (ENGINE, ORDER BY, SAMPLE, SETTINGS, TTL, etc.) for materialized views
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub table_properties: Vec<Expression>,
 }
 
@@ -5556,8 +3778,6 @@ impl CreateView {
     }
 }
 
-/// DROP VIEW statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropView {
     pub name: TableRef,
     pub if_exists: bool,
@@ -5574,46 +3794,24 @@ impl DropView {
     }
 }
 
-/// TRUNCATE TABLE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Truncate {
-    /// Target of TRUNCATE (TABLE vs DATABASE)
-//     #[serde(default)]
     pub target: TruncateTarget,
-    /// IF EXISTS clause
-//     #[serde(default)]
     pub if_exists: bool,
     pub table: TableRef,
-    /// ClickHouse: ON CLUSTER clause for distributed DDL
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_cluster: Option<OnCluster>,
     pub cascade: bool,
-    /// Additional tables for multi-table TRUNCATE
-//     #[serde(default)]
     pub extra_tables: Vec<TruncateTableEntry>,
-    /// RESTART IDENTITY or CONTINUE IDENTITY
-//     #[serde(default)]
     pub identity: Option<TruncateIdentity>,
-    /// RESTRICT option (alternative to CASCADE)
-//     #[serde(default)]
     pub restrict: bool,
-    /// Hive PARTITION clause: PARTITION(key=value, ...)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition: Option<Box<Expression>>,
 }
 
-/// A table entry in a TRUNCATE statement, with optional ONLY modifier and * suffix
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TruncateTableEntry {
     pub table: TableRef,
-    /// Whether the table has a * suffix (inherit children)
-//     #[serde(default)]
     pub star: bool,
 }
 
-/// TRUNCATE target type
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum TruncateTarget {
     Table,
@@ -5626,9 +3824,7 @@ impl Default for TruncateTarget {
     }
 }
 
-/// TRUNCATE identity option
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum TruncateIdentity {
     Restart,
@@ -5651,18 +3847,12 @@ impl Truncate {
     }
 }
 
-/// USE statement (USE database, USE ROLE, USE WAREHOUSE, USE CATALOG, USE SCHEMA)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Use {
-    /// The kind of object (DATABASE, SCHEMA, ROLE, WAREHOUSE, CATALOG, or None for default)
     pub kind: Option<UseKind>,
-    /// The name of the object
     pub this: Identifier,
 }
 
-/// Kind of USE statement
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum UseKind {
     Database,
@@ -5670,220 +3860,112 @@ pub enum UseKind {
     Role,
     Warehouse,
     Catalog,
-    /// Snowflake: USE SECONDARY ROLES ALL|NONE
     SecondaryRoles,
 }
 
-/// SET variable statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SetStatement {
-    /// The items being set
     pub items: Vec<SetItem>,
 }
 
-/// A single SET item (variable assignment)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SetItem {
-    /// The variable name
     pub name: Expression,
-    /// The value to set
     pub value: Expression,
-    /// Kind: None for plain SET, Some("GLOBAL") for SET GLOBAL, etc.
     pub kind: Option<String>,
-    /// Whether the SET item was parsed without an = sign (TSQL: SET KEY VALUE)
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_equals: bool,
 }
 
-/// CACHE TABLE statement (Spark)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Cache {
-    /// The table to cache
     pub table: Identifier,
-    /// LAZY keyword - defer caching until first use
     pub lazy: bool,
-    /// Optional OPTIONS clause (key-value pairs)
     pub options: Vec<(Expression, Expression)>,
-    /// Optional AS clause with query
     pub query: Option<Expression>,
 }
 
-/// UNCACHE TABLE statement (Spark)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Uncache {
-    /// The table to uncache
     pub table: Identifier,
-    /// IF EXISTS clause
     pub if_exists: bool,
 }
 
-/// LOAD DATA statement (Hive)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LoadData {
-    /// LOCAL keyword - load from local filesystem
     pub local: bool,
-    /// The path to load data from (INPATH value)
     pub inpath: String,
-    /// Whether to overwrite existing data
     pub overwrite: bool,
-    /// The target table
     pub table: Expression,
-    /// Optional PARTITION clause with key-value pairs
     pub partition: Vec<(Identifier, Expression)>,
-    /// Optional INPUTFORMAT clause
     pub input_format: Option<String>,
-//     /// Optional SERDE clause
-//     pub serde: Option<String>,
 }
 
-/// PRAGMA statement (SQLite)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pragma {
-    /// Optional schema prefix (e.g., "schema" in "schema.pragma_name")
     pub schema: Option<Identifier>,
-    /// The pragma name
     pub name: Identifier,
-    /// Optional value for assignment (PRAGMA name = value)
     pub value: Option<Expression>,
-    /// Optional arguments for function-style pragmas (PRAGMA name(arg))
     pub args: Vec<Expression>,
-    /// Whether this pragma should be generated using assignment syntax.
-//     #[serde(default)]
     pub use_assignment_syntax: bool,
 }
 
-/// A privilege with optional column list for GRANT/REVOKE
-/// Examples: SELECT, UPDATE(col1, col2), ALL(col1, col2, col3)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Privilege {
-    /// The privilege name (e.g., SELECT, INSERT, UPDATE, ALL)
     pub name: String,
-    /// Optional column list for column-level privileges (e.g., UPDATE(col1, col2))
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub columns: Vec<String>,
 }
 
-/// Principal in GRANT/REVOKE (user, role, etc.)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GrantPrincipal {
-    /// The name of the principal
     pub name: Identifier,
-    /// Whether prefixed with ROLE keyword
     pub is_role: bool,
-    /// Whether prefixed with GROUP keyword (Redshift)
-//     #[serde(default)]
     pub is_group: bool,
-    /// Whether prefixed with SHARE keyword (Snowflake)
-//     #[serde(default)]
     pub is_share: bool,
 }
 
-/// GRANT statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Grant {
-    /// Privileges to grant (e.g., SELECT, INSERT, UPDATE(col1, col2))
     pub privileges: Vec<Privilege>,
-    /// Object kind (TABLE, SCHEMA, FUNCTION, etc.)
     pub kind: Option<String>,
-    /// The object to grant on
     pub securable: Identifier,
-    /// Function parameter types (for FUNCTION kind)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub function_params: Vec<String>,
-    /// The grantees
     pub principals: Vec<GrantPrincipal>,
-    /// WITH GRANT OPTION
     pub grant_option: bool,
-    /// TSQL: AS principal (the grantor role)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_principal: Option<Identifier>,
 }
 
-/// REVOKE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Revoke {
-    /// Privileges to revoke (e.g., SELECT, INSERT, UPDATE(col1, col2))
     pub privileges: Vec<Privilege>,
-    /// Object kind (TABLE, SCHEMA, FUNCTION, etc.)
     pub kind: Option<String>,
-    /// The object to revoke from
     pub securable: Identifier,
-    /// Function parameter types (for FUNCTION kind)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub function_params: Vec<String>,
-    /// The grantees
     pub principals: Vec<GrantPrincipal>,
-    /// GRANT OPTION FOR
     pub grant_option: bool,
-    /// CASCADE
     pub cascade: bool,
-    /// RESTRICT
-//     #[serde(default)]
     pub restrict: bool,
 }
 
-/// COMMENT ON statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Comment {
-    /// The object being commented on
     pub this: Expression,
-    /// The object kind (COLUMN, TABLE, DATABASE, etc.)
     pub kind: String,
-    /// The comment text expression
     pub expression: Expression,
-    /// IF EXISTS clause
     pub exists: bool,
-    /// MATERIALIZED keyword
     pub materialized: bool,
 }
 
-// ============================================================================
-// Phase 4: Additional DDL Statements
-// ============================================================================
 
-/// ALTER VIEW statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlterView {
     pub name: TableRef,
     pub actions: Vec<AlterViewAction>,
-    /// MySQL: ALGORITHM = MERGE|TEMPTABLE|UNDEFINED
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub algorithm: Option<String>,
-    /// MySQL: DEFINER = 'user'@'host'
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub definer: Option<String>,
-    /// MySQL: SQL SECURITY = DEFINER|INVOKER
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sql_security: Option<String>,
-    /// TSQL: WITH option (SCHEMABINDING, ENCRYPTION, VIEW_METADATA)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_option: Option<String>,
-    /// Hive: Column aliases with optional comments: (c1 COMMENT 'text', c2)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub columns: Vec<ViewColumn>,
 }
 
-/// Actions for ALTER VIEW
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum AlterViewAction {
-    /// Rename the view
     Rename(TableRef),
-    /// Change owner
     OwnerTo(Identifier),
-    /// Set schema
     SetSchema(Identifier),
-    /// Set authorization (Trino/Presto)
     SetAuthorization(String),
-    /// Alter column
     AlterColumn {
         name: Identifier,
         action: AlterColumnAction,
     },
-    /// Redefine view as query (SELECT, UNION, etc.)
     AsSelect(Box<Expression>),
-    /// Hive: SET TBLPROPERTIES ('key'='value', ...)
     SetTblproperties(Vec<(String, String)>),
-    /// Hive: UNSET TBLPROPERTIES ('key1', 'key2', ...)
     UnsetTblproperties(Vec<String>),
 }
 
@@ -5901,22 +3983,15 @@ impl AlterView {
     }
 }
 
-/// ALTER INDEX statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlterIndex {
     pub name: Identifier,
     pub table: Option<TableRef>,
     pub actions: Vec<AlterIndexAction>,
 }
 
-/// Actions for ALTER INDEX
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum AlterIndexAction {
-    /// Rename the index
     Rename(Identifier),
-    /// Set tablespace
     SetTablespace(Identifier),
-    /// Set visibility (MySQL)
     Visible(bool),
 }
 
@@ -5930,24 +4005,13 @@ impl AlterIndex {
     }
 }
 
-/// CREATE SCHEMA statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateSchema {
-    /// Schema name parts, possibly dot-qualified (e.g. [mydb, hr] for "mydb.hr")
     pub name: Vec<Identifier>,
     pub if_not_exists: bool,
     pub authorization: Option<Identifier>,
-    /// CLONE source parts, possibly dot-qualified
-//     #[serde(default)]
     pub clone_from: Option<Vec<Identifier>>,
-    /// AT/BEFORE clause for time travel (Snowflake)
-//     #[serde(default)]
     pub at_clause: Option<Expression>,
-    /// Schema properties like DEFAULT COLLATE
-//     #[serde(default)]
     pub properties: Vec<Expression>,
-    /// Leading comments before the statement
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub leading_comments: Vec<String>,
 }
 
@@ -5965,8 +4029,6 @@ impl CreateSchema {
     }
 }
 
-/// DROP SCHEMA statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropSchema {
     pub name: Identifier,
     pub if_exists: bool,
@@ -5983,8 +4045,6 @@ impl DropSchema {
     }
 }
 
-/// DROP NAMESPACE statement (Spark/Databricks - alias for DROP SCHEMA)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropNamespace {
     pub name: Identifier,
     pub if_exists: bool,
@@ -6001,22 +4061,14 @@ impl DropNamespace {
     }
 }
 
-/// CREATE DATABASE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateDatabase {
     pub name: Identifier,
     pub if_not_exists: bool,
     pub options: Vec<DatabaseOption>,
-    /// Snowflake CLONE source
-//     #[serde(default)]
     pub clone_from: Option<Identifier>,
-    /// AT/BEFORE clause for time travel (Snowflake)
-//     #[serde(default)]
     pub at_clause: Option<Expression>,
 }
 
-/// Database option
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum DatabaseOption {
     CharacterSet(String),
     Collate(String),
@@ -6038,13 +4090,9 @@ impl CreateDatabase {
     }
 }
 
-/// DROP DATABASE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropDatabase {
     pub name: Identifier,
     pub if_exists: bool,
-    /// ClickHouse: SYNC modifier
-//     #[serde(default)]
     pub sync: bool,
 }
 
@@ -6058,16 +4106,12 @@ impl DropDatabase {
     }
 }
 
-/// CREATE FUNCTION statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateFunction {
     pub name: TableRef,
     pub parameters: Vec<FunctionParameter>,
     pub return_type: Option<DataType>,
     pub body: Option<FunctionBody>,
     pub or_replace: bool,
-    /// TSQL: CREATE OR ALTER
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub or_alter: bool,
     pub if_not_exists: bool,
     pub temporary: bool,
@@ -6075,144 +4119,76 @@ pub struct CreateFunction {
     pub deterministic: Option<bool>,
     pub returns_null_on_null_input: Option<bool>,
     pub security: Option<FunctionSecurity>,
-    /// Whether parentheses were present in the original syntax
-//     #[serde(default = "default_true")]
     pub has_parens: bool,
-    /// SQL data access characteristic (CONTAINS SQL, READS SQL DATA, etc.)
-//     #[serde(default)]
     pub sql_data_access: Option<SqlDataAccess>,
-    /// TSQL: RETURNS @var TABLE (col_defs) - stores the variable name and column definitions as raw string
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub returns_table_body: Option<String>,
-    /// True if LANGUAGE clause appears before RETURNS clause
-//     #[serde(default)]
     pub language_first: bool,
-    /// PostgreSQL SET options: SET key = value, SET key FROM CURRENT
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub set_options: Vec<FunctionSetOption>,
-    /// True if STRICT was used instead of RETURNS NULL ON NULL INPUT
-//     #[serde(default)]
     pub strict: bool,
-    /// BigQuery: OPTIONS (key=value, ...)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<Expression>,
-    /// BigQuery: True if this is a TABLE FUNCTION (CREATE TABLE FUNCTION)
-//     #[serde(default)]
     pub is_table_function: bool,
-    /// Original order of function properties (SET, AS, LANGUAGE, etc.)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub property_order: Vec<FunctionPropertyKind>,
-    /// Hive: USING JAR|FILE|ARCHIVE '...'
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub using_resources: Vec<FunctionUsingResource>,
-    /// Databricks: ENVIRONMENT (dependencies = '...', environment_version = '...')
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub environment: Vec<Expression>,
-    /// HANDLER 'handler_function' clause (Databricks)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handler: Option<String>,
-    /// True when the HANDLER clause used Snowflake-style `HANDLER = 'fn'`
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub handler_uses_eq: bool,
-    /// Snowflake: RUNTIME_VERSION='3.11'
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime_version: Option<String>,
-    /// Snowflake: PACKAGES=('pkg1', 'pkg2')
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packages: Option<Vec<String>>,
-    /// PARAMETER STYLE clause (e.g., PANDAS for Databricks)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parameter_style: Option<String>,
 }
 
-/// A SET option in CREATE FUNCTION (PostgreSQL)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FunctionSetOption {
     pub name: String,
     pub value: FunctionSetValue,
 }
 
-/// The value of a SET option
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum FunctionSetValue {
-    /// SET key = value (use_to = false) or SET key TO value (use_to = true)
     Value { value: String, use_to: bool },
-    /// SET key FROM CURRENT
     FromCurrent,
 }
 
-/// SQL data access characteristics for functions
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum SqlDataAccess {
-    /// NO SQL
     NoSql,
-    /// CONTAINS SQL
     ContainsSql,
-    /// READS SQL DATA
     ReadsSqlData,
-    /// MODIFIES SQL DATA
     ModifiesSqlData,
 }
 
-/// Types of properties in CREATE FUNCTION for tracking their original order
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum FunctionPropertyKind {
-    /// SET option
     Set,
-    /// AS body
     As,
-    /// Hive: USING JAR|FILE|ARCHIVE ...
     Using,
-    /// LANGUAGE clause
     Language,
-    /// IMMUTABLE/VOLATILE/STABLE (determinism)
     Determinism,
-    /// CALLED ON NULL INPUT / RETURNS NULL ON NULL INPUT / STRICT
     NullInput,
-    /// SECURITY DEFINER/INVOKER
     Security,
-    /// SQL data access (CONTAINS SQL, READS SQL DATA, etc.)
     SqlDataAccess,
-    /// OPTIONS clause (BigQuery)
     Options,
-    /// ENVIRONMENT clause (Databricks)
     Environment,
-    /// HANDLER clause (Databricks)
     Handler,
-    /// Snowflake: RUNTIME_VERSION='...'
     RuntimeVersion,
-    /// Snowflake: PACKAGES=(...)
     Packages,
-    /// PARAMETER STYLE clause (Databricks)
     ParameterStyle,
 }
 
-/// Hive CREATE FUNCTION resource in a USING clause
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FunctionUsingResource {
     pub kind: String,
     pub uri: String,
 }
 
-/// Function parameter
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FunctionParameter {
     pub name: Option<Identifier>,
     pub data_type: DataType,
     pub mode: Option<ParameterMode>,
     pub default: Option<Expression>,
-    /// Original text of the mode keyword for case-preserving output (e.g., "inout", "VARIADIC")
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode_text: Option<String>,
 }
 
-/// Parameter mode (IN, OUT, INOUT, VARIADIC)
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum ParameterMode {
     In,
@@ -6221,39 +4197,25 @@ pub enum ParameterMode {
     Variadic,
 }
 
-/// Function body
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum FunctionBody {
-    /// AS $$ ... $$ (dollar-quoted)
     Block(String),
-    /// AS 'string' (single-quoted string literal body)
     StringLiteral(String),
-    /// AS 'expression'
     Expression(Expression),
-    /// EXTERNAL NAME 'library'
     External(String),
-    /// RETURN expression
     Return(Expression),
-    /// BEGIN ... END block with parsed statements
     Statements(Vec<Expression>),
-    /// AS $$...$$ or $tag$...$tag$ (dollar-quoted with optional tag)
-    /// Stores (content, optional_tag)
     DollarQuoted {
         content: String,
         tag: Option<String>,
     },
-    /// BEGIN ... END block preserved as raw text (MySQL procedural bodies)
     RawBlock(String),
 }
 
-/// Function security (DEFINER, INVOKER, or NONE)
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum FunctionSecurity {
     Definer,
     Invoker,
-    /// StarRocks/MySQL: SECURITY NONE
     None,
 }
 
@@ -6292,8 +4254,6 @@ impl CreateFunction {
     }
 }
 
-/// DROP FUNCTION statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropFunction {
     pub name: TableRef,
     pub parameters: Option<Vec<DataType>>,
@@ -6312,33 +4272,19 @@ impl DropFunction {
     }
 }
 
-/// CREATE PROCEDURE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateProcedure {
     pub name: TableRef,
     pub parameters: Vec<FunctionParameter>,
     pub body: Option<FunctionBody>,
     pub or_replace: bool,
-    /// TSQL: CREATE OR ALTER
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub or_alter: bool,
     pub if_not_exists: bool,
     pub language: Option<String>,
     pub security: Option<FunctionSecurity>,
-    /// Return type (Snowflake: RETURNS OBJECT, RETURNS VARCHAR, etc.)
-//     #[serde(default)]
     pub return_type: Option<DataType>,
-    /// Execution context (EXECUTE AS CALLER, EXECUTE AS OWNER)
-//     #[serde(default)]
     pub execute_as: Option<String>,
-    /// TSQL WITH options (ENCRYPTION, RECOMPILE, SCHEMABINDING, etc.)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub with_options: Vec<String>,
-    /// Whether the parameter list had parentheses (false for TSQL procedures without parens)
-//     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub has_parens: bool,
-    /// Whether the short form PROC was used (instead of PROCEDURE)
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub use_proc_keyword: bool,
 }
 
@@ -6362,8 +4308,6 @@ impl CreateProcedure {
     }
 }
 
-/// DROP PROCEDURE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropProcedure {
     pub name: TableRef,
     pub parameters: Option<Vec<DataType>>,
@@ -6382,8 +4326,6 @@ impl DropProcedure {
     }
 }
 
-/// Sequence property tag for ordering
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum SeqPropKind {
     Start,
     Increment,
@@ -6397,53 +4339,31 @@ pub enum SeqPropKind {
     Order,
     NoOrder,
     Comment,
-    /// SHARING=<value> (Oracle)
     Sharing,
-    /// KEEP (Oracle)
     Keep,
-    /// NOKEEP (Oracle)
     NoKeep,
-    /// SCALE [EXTEND|NOEXTEND] (Oracle)
     Scale,
-    /// NOSCALE (Oracle)
     NoScale,
-    /// SHARD [EXTEND|NOEXTEND] (Oracle)
     Shard,
-    /// NOSHARD (Oracle)
     NoShard,
-    /// SESSION (Oracle)
     Session,
-    /// GLOBAL (Oracle)
     Global,
-    /// NOCACHE (single word, Oracle)
     NoCacheWord,
-    /// NOCYCLE (single word, Oracle)
     NoCycleWord,
-    /// NOMINVALUE (single word, Oracle)
     NoMinvalueWord,
-    /// NOMAXVALUE (single word, Oracle)
     NoMaxvalueWord,
 }
 
-/// CREATE SYNONYM statement (TSQL)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateSynonym {
-    /// The synonym name (can be qualified: schema.synonym_name)
     pub name: TableRef,
-    /// The target object the synonym refers to
     pub target: TableRef,
 }
 
-/// CREATE SEQUENCE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateSequence {
     pub name: TableRef,
     pub if_not_exists: bool,
     pub temporary: bool,
-//     #[serde(default)]
     pub or_replace: bool,
-    /// AS <type> clause (e.g., AS SMALLINT, AS BIGINT)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_type: Option<DataType>,
     pub increment: Option<i64>,
     pub minvalue: Option<SequenceBound>,
@@ -6452,31 +4372,15 @@ pub struct CreateSequence {
     pub cache: Option<i64>,
     pub cycle: bool,
     pub owned_by: Option<TableRef>,
-    /// Whether OWNED BY NONE was specified
-//     #[serde(default)]
     pub owned_by_none: bool,
-    /// Snowflake: ORDER or NOORDER (true = ORDER, false = NOORDER, None = not specified)
-//     #[serde(default)]
     pub order: Option<bool>,
-    /// Snowflake: COMMENT = 'value'
-//     #[serde(default)]
     pub comment: Option<String>,
-    /// SHARING=<value> (Oracle)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sharing: Option<String>,
-    /// SCALE modifier: Some("EXTEND"), Some("NOEXTEND"), Some("") for plain SCALE
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scale_modifier: Option<String>,
-    /// SHARD modifier: Some("EXTEND"), Some("NOEXTEND"), Some("") for plain SHARD
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shard_modifier: Option<String>,
-    /// Tracks the order in which properties appeared in the source
-//     #[serde(default)]
     pub property_order: Vec<SeqPropKind>,
 }
 
-/// Sequence bound (value or NO MINVALUE/NO MAXVALUE)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum SequenceBound {
     Value(i64),
     None,
@@ -6508,8 +4412,6 @@ impl CreateSequence {
     }
 }
 
-/// DROP SEQUENCE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropSequence {
     pub name: TableRef,
     pub if_exists: bool,
@@ -6526,8 +4428,6 @@ impl DropSequence {
     }
 }
 
-/// ALTER SEQUENCE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlterSequence {
     pub name: TableRef,
     pub if_exists: bool,
@@ -6558,23 +4458,16 @@ impl AlterSequence {
     }
 }
 
-/// CREATE TRIGGER statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateTrigger {
     pub name: Identifier,
     pub table: TableRef,
     pub timing: TriggerTiming,
     pub events: Vec<TriggerEvent>,
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub for_each: Option<TriggerForEach>,
     pub when: Option<Expression>,
-    /// Whether the WHEN clause was parenthesized in the original SQL
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub when_paren: bool,
     pub body: TriggerBody,
     pub or_replace: bool,
-    /// TSQL: CREATE OR ALTER
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub or_alter: bool,
     pub constraint: bool,
     pub deferrable: Option<bool>,
@@ -6582,9 +4475,7 @@ pub struct CreateTrigger {
     pub referencing: Option<TriggerReferencing>,
 }
 
-/// Trigger timing (BEFORE, AFTER, INSTEAD OF)
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum TriggerTiming {
     Before,
@@ -6592,8 +4483,6 @@ pub enum TriggerTiming {
     InsteadOf,
 }
 
-/// Trigger event (INSERT, UPDATE, DELETE, TRUNCATE)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum TriggerEvent {
     Insert,
     Update(Option<Vec<Identifier>>),
@@ -6601,29 +4490,21 @@ pub enum TriggerEvent {
     Truncate,
 }
 
-/// Trigger FOR EACH clause
 #[derive(
-//     polyglot_sql_ast_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize,
 )]
 pub enum TriggerForEach {
     Row,
     Statement,
 }
 
-/// Trigger body
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum TriggerBody {
-    /// EXECUTE FUNCTION/PROCEDURE name(args)
     Execute {
         function: TableRef,
         args: Vec<Expression>,
     },
-    /// BEGIN ... END block
     Block(String),
 }
 
-/// Trigger REFERENCING clause
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TriggerReferencing {
     pub old_table: Option<Identifier>,
     pub new_table: Option<Identifier>,
@@ -6655,8 +4536,6 @@ impl CreateTrigger {
     }
 }
 
-/// DROP TRIGGER statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropTrigger {
     pub name: Identifier,
     pub table: Option<TableRef>,
@@ -6675,34 +4554,25 @@ impl DropTrigger {
     }
 }
 
-/// CREATE TYPE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateType {
     pub name: TableRef,
     pub definition: TypeDefinition,
     pub if_not_exists: bool,
 }
 
-/// Type definition
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum TypeDefinition {
-    /// ENUM type: CREATE TYPE name AS ENUM ('val1', 'val2', ...)
     Enum(Vec<String>),
-    /// Composite type: CREATE TYPE name AS (field1 type1, field2 type2, ...)
     Composite(Vec<TypeAttribute>),
-    /// Range type: CREATE TYPE name AS RANGE (SUBTYPE = type, ...)
     Range {
         subtype: DataType,
         subtype_diff: Option<String>,
         canonical: Option<String>,
     },
-    /// Base type (for advanced usage)
     Base {
         input: String,
         output: String,
         internallength: Option<i32>,
     },
-    /// Domain type
     Domain {
         base_type: DataType,
         default: Option<Expression>,
@@ -6710,16 +4580,12 @@ pub enum TypeDefinition {
     },
 }
 
-/// Type attribute for composite types
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TypeAttribute {
     pub name: Identifier,
     pub data_type: DataType,
     pub collate: Option<Identifier>,
 }
 
-/// Domain constraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DomainConstraint {
     pub name: Option<Identifier>,
     pub check: Expression,
@@ -6743,8 +4609,6 @@ impl CreateType {
     }
 }
 
-/// DROP TYPE statement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropType {
     pub name: TableRef,
     pub if_exists: bool,
@@ -6761,35 +4625,16 @@ impl DropType {
     }
 }
 
-/// DESCRIBE statement - shows table structure or query plan
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Describe {
-    /// The target to describe (table name or query)
     pub target: Expression,
-    /// EXTENDED format
     pub extended: bool,
-    /// FORMATTED format
     pub formatted: bool,
-    /// Object kind (e.g., "SEMANTIC VIEW", "TABLE", etc.)
-//     #[serde(default)]
     pub kind: Option<String>,
-    /// Properties like type=stage
-//     #[serde(default)]
     pub properties: Vec<(String, String)>,
-    /// Style keyword (e.g., "ANALYZE", "HISTORY")
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
-    /// Partition specification for DESCRIBE PARTITION
-//     #[serde(default)]
     pub partition: Option<Box<Expression>>,
-    /// Leading comments before the statement
-//     #[serde(default)]
     pub leading_comments: Vec<String>,
-    /// AS JSON suffix (Databricks)
-//     #[serde(default)]
     pub as_json: bool,
-    /// Parenthesized parameter types for DESCRIBE PROCEDURE/FUNCTION (e.g., INT, VARCHAR)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub params: Vec<String>,
 }
 
@@ -6810,46 +4655,21 @@ impl Describe {
     }
 }
 
-/// SHOW statement - displays database objects
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Show {
-    /// The thing to show (DATABASES, TABLES, SCHEMAS, etc.)
     pub this: String,
-    /// Whether TERSE was specified
-//     #[serde(default)]
     pub terse: bool,
-    /// Whether HISTORY was specified
-//     #[serde(default)]
     pub history: bool,
-    /// LIKE pattern
     pub like: Option<Expression>,
-    /// IN scope kind (ACCOUNT, DATABASE, SCHEMA, TABLE)
     pub scope_kind: Option<String>,
-    /// IN scope object
     pub scope: Option<Expression>,
-    /// STARTS WITH pattern
     pub starts_with: Option<Expression>,
-    /// LIMIT clause
     pub limit: Option<Box<Limit>>,
-    /// FROM clause (for specific object)
     pub from: Option<Expression>,
-    /// WHERE clause (MySQL: SHOW STATUS WHERE ...)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub where_clause: Option<Expression>,
-    /// FOR target (MySQL: SHOW GRANTS FOR user, SHOW PROFILE ... FOR QUERY n)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub for_target: Option<Expression>,
-    /// Second FROM clause (MySQL: SHOW COLUMNS FROM tbl FROM db)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub db: Option<Expression>,
-    /// Target identifier (MySQL: engine name in SHOW ENGINE, table in SHOW COLUMNS FROM)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<Expression>,
-    /// MUTEX flag for SHOW ENGINE (true=MUTEX, false=STATUS, None=neither)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mutex: Option<bool>,
-    /// WITH PRIVILEGES clause (Snowflake: SHOW ... WITH PRIVILEGES USAGE, MODIFY)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub privileges: Vec<String>,
 }
 
@@ -6875,4598 +4695,2751 @@ impl Show {
     }
 }
 
-/// Represent an explicit parenthesized expression for grouping precedence.
-///
-/// Preserves user-written parentheses so that `(a + b) * c` round-trips
-/// correctly instead of being flattened to `a + b * c`.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Paren {
-    /// The inner expression wrapped by parentheses.
     pub this: Expression,
-//     #[serde(default)]
     pub trailing_comments: Vec<String>,
 }
 
-/// Expression annotated with trailing comments (for round-trip preservation)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Annotated {
     pub this: Expression,
     pub trailing_comments: Vec<String>,
 }
 
-// === BATCH GENERATED STRUCT DEFINITIONS ===
-// Generated from Python sqlglot expressions.py
 
-/// Refresh
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Refresh {
     pub this: Box<Expression>,
     pub kind: String,
 }
 
-/// LockingStatement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LockingStatement {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// SequenceProperties
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SequenceProperties {
-//     #[serde(default)]
     pub increment: Option<Box<Expression>>,
-//     #[serde(default)]
     pub minvalue: Option<Box<Expression>>,
-//     #[serde(default)]
     pub maxvalue: Option<Box<Expression>>,
-//     #[serde(default)]
     pub cache: Option<Box<Expression>>,
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-//     #[serde(default)]
     pub owned: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// TruncateTable
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TruncateTable {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub is_database: Option<Box<Expression>>,
-//     #[serde(default)]
     pub exists: bool,
-//     #[serde(default)]
     pub only: Option<Box<Expression>>,
-//     #[serde(default)]
     pub cluster: Option<Box<Expression>>,
-//     #[serde(default)]
     pub identity: Option<Box<Expression>>,
-//     #[serde(default)]
     pub option: Option<Box<Expression>>,
-//     #[serde(default)]
     pub partition: Option<Box<Expression>>,
 }
 
-/// Clone
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Clone {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub shallow: Option<Box<Expression>>,
-//     #[serde(default)]
     pub copy: Option<Box<Expression>>,
 }
 
-/// Attach
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Attach {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub exists: bool,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Detach
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Detach {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub exists: bool,
 }
 
-/// Install
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Install {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub from_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub force: Option<Box<Expression>>,
 }
 
-/// Summarize
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Summarize {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub table: Option<Box<Expression>>,
 }
 
-/// Declare
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Declare {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub replace: bool,
 }
 
-/// DeclareItem
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeclareItem {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub kind: Option<String>,
-//     #[serde(default)]
     pub default: Option<Box<Expression>>,
-//     #[serde(default)]
     pub has_as: bool,
-    /// BigQuery: additional variable names in multi-variable DECLARE (DECLARE X, Y, Z INT64)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub additional_names: Vec<Expression>,
 }
 
-/// Set
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Set {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub unset: Option<Box<Expression>>,
-//     #[serde(default)]
     pub tag: Option<Box<Expression>>,
 }
 
-/// Heredoc
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Heredoc {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub tag: Option<Box<Expression>>,
 }
 
-/// QueryBand
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QueryBand {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub scope: Option<Box<Expression>>,
-//     #[serde(default)]
     pub update: Option<Box<Expression>>,
 }
 
-// /// UserDefinedFunction
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UserDefinedFunction {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub wrapped: Option<Box<Expression>>,
 }
 
-/// RecursiveWithSearch
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RecursiveWithSearch {
     pub kind: String,
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub using: Option<Box<Expression>>,
 }
 
-/// ProjectionDef
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectionDef {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// TableAlias
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableAlias {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub columns: Vec<Expression>,
 }
 
-/// ByteString
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ByteString {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub is_bytes: Option<Box<Expression>>,
 }
 
-/// HexStringExpr - Hex string expression (not literal)
-/// BigQuery: converts to FROM_HEX(this)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HexStringExpr {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub is_integer: Option<bool>,
 }
 
-/// UnicodeString
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UnicodeString {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub escape: Option<Box<Expression>>,
 }
 
-/// AlterColumn
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlterColumn {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub dtype: Option<Box<Expression>>,
-//     #[serde(default)]
     pub collate: Option<Box<Expression>>,
-//     #[serde(default)]
     pub using: Option<Box<Expression>>,
-//     #[serde(default)]
     pub default: Option<Box<Expression>>,
-//     #[serde(default)]
     pub drop: Option<Box<Expression>>,
-//     #[serde(default)]
     pub comment: Option<Box<Expression>>,
-//     #[serde(default)]
     pub allow_null: Option<Box<Expression>>,
-//     #[serde(default)]
     pub visible: Option<Box<Expression>>,
-//     #[serde(default)]
     pub rename_to: Option<Box<Expression>>,
 }
 
-/// AlterSortKey
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlterSortKey {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub compound: Option<Box<Expression>>,
 }
 
-/// AlterSet
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlterSet {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub option: Option<Box<Expression>>,
-//     #[serde(default)]
     pub tablespace: Option<Box<Expression>>,
-//     #[serde(default)]
     pub access_method: Option<Box<Expression>>,
-//     #[serde(default)]
     pub file_format: Option<Box<Expression>>,
-//     #[serde(default)]
     pub copy_options: Option<Box<Expression>>,
-//     #[serde(default)]
     pub tag: Option<Box<Expression>>,
-//     #[serde(default)]
     pub location: Option<Box<Expression>>,
-//     #[serde(default)]
-//     pub serde: Option<Box<Expression>>,
 }
 
-/// RenameColumn
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RenameColumn {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub to: Option<Box<Expression>>,
-//     #[serde(default)]
     pub exists: bool,
 }
 
-/// Comprehension
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Comprehension {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub position: Option<Box<Expression>>,
-//     #[serde(default)]
     pub iterator: Option<Box<Expression>>,
-//     #[serde(default)]
     pub condition: Option<Box<Expression>>,
 }
 
-/// MergeTreeTTLAction
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MergeTreeTTLAction {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub delete: Option<Box<Expression>>,
-//     #[serde(default)]
     pub recompress: Option<Box<Expression>>,
-//     #[serde(default)]
     pub to_disk: Option<Box<Expression>>,
-//     #[serde(default)]
     pub to_volume: Option<Box<Expression>>,
 }
 
-/// MergeTreeTTL
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MergeTreeTTL {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub where_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub group: Option<Box<Expression>>,
-//     #[serde(default)]
     pub aggregates: Option<Box<Expression>>,
 }
 
-/// IndexConstraintOption
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IndexConstraintOption {
-//     #[serde(default)]
     pub key_block_size: Option<Box<Expression>>,
-//     #[serde(default)]
     pub using: Option<Box<Expression>>,
-//     #[serde(default)]
     pub parser: Option<Box<Expression>>,
-//     #[serde(default)]
     pub comment: Option<Box<Expression>>,
-//     #[serde(default)]
     pub visible: Option<Box<Expression>>,
-//     #[serde(default)]
     pub engine_attr: Option<Box<Expression>>,
-//     #[serde(default)]
     pub secondary_engine_attr: Option<Box<Expression>>,
 }
 
-/// PeriodForSystemTimeConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PeriodForSystemTimeConstraint {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// CaseSpecificColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CaseSpecificColumnConstraint {
-//     #[serde(default)]
     pub not_: Option<Box<Expression>>,
 }
 
-/// CharacterSetColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CharacterSetColumnConstraint {
     pub this: Box<Expression>,
 }
 
-/// CheckColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckColumnConstraint {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub enforced: Option<Box<Expression>>,
 }
 
-/// AssumeColumnConstraint (ClickHouse ASSUME constraint)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AssumeColumnConstraint {
     pub this: Box<Expression>,
 }
 
-/// CompressColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CompressColumnConstraint {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// DateFormatColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DateFormatColumnConstraint {
     pub this: Box<Expression>,
 }
 
-/// EphemeralColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EphemeralColumnConstraint {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// WithOperator
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithOperator {
     pub this: Box<Expression>,
     pub op: String,
 }
 
-/// GeneratedAsIdentityColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GeneratedAsIdentityColumnConstraint {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub on_null: Option<Box<Expression>>,
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-//     #[serde(default)]
     pub increment: Option<Box<Expression>>,
-//     #[serde(default)]
     pub minvalue: Option<Box<Expression>>,
-//     #[serde(default)]
     pub maxvalue: Option<Box<Expression>>,
-//     #[serde(default)]
     pub cycle: Option<Box<Expression>>,
-//     #[serde(default)]
     pub order: Option<Box<Expression>>,
 }
 
-/// AutoIncrementColumnConstraint - MySQL/TSQL auto-increment marker
-/// TSQL: outputs "IDENTITY"
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AutoIncrementColumnConstraint;
 
-/// CommentColumnConstraint - Column comment marker
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CommentColumnConstraint;
 
-/// GeneratedAsRowColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GeneratedAsRowColumnConstraint {
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-//     #[serde(default)]
     pub hidden: Option<Box<Expression>>,
 }
 
-/// IndexColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IndexColumnConstraint {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub kind: Option<String>,
-//     #[serde(default)]
     pub index_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub granularity: Option<Box<Expression>>,
 }
 
-/// MaskingPolicyColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MaskingPolicyColumnConstraint {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// NotNullColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NotNullColumnConstraint {
-//     #[serde(default)]
     pub allow_null: Option<Box<Expression>>,
 }
 
-/// DefaultColumnConstraint - DEFAULT value for a column
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DefaultColumnConstraint {
     pub this: Box<Expression>,
-    /// TSQL: DEFAULT value FOR column (table-level default constraint)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub for_column: Option<Identifier>,
 }
 
-/// PrimaryKeyColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PrimaryKeyColumnConstraint {
-//     #[serde(default)]
     pub desc: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// UniqueColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UniqueColumnConstraint {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub index_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub on_conflict: Option<Box<Expression>>,
-//     #[serde(default)]
     pub nulls: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// WatermarkColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WatermarkColumnConstraint {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// ComputedColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComputedColumnConstraint {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub persisted: Option<Box<Expression>>,
-//     #[serde(default)]
     pub not_null: Option<Box<Expression>>,
-//     #[serde(default)]
     pub data_type: Option<Box<Expression>>,
 }
 
-/// InOutColumnConstraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InOutColumnConstraint {
-//     #[serde(default)]
     pub input_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub output: Option<Box<Expression>>,
 }
 
-/// PathColumnConstraint - PATH 'xpath' for XMLTABLE/JSON_TABLE columns
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PathColumnConstraint {
     pub this: Box<Expression>,
 }
 
-/// Constraint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Constraint {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Export
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Export {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub connection: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// Filter
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Filter {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Changes
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Changes {
-//     #[serde(default)]
     pub information: Option<Box<Expression>>,
-//     #[serde(default)]
     pub at_before: Option<Box<Expression>>,
-//     #[serde(default)]
     pub end: Option<Box<Expression>>,
 }
 
-/// Directory
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Directory {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub local: Option<Box<Expression>>,
-//     #[serde(default)]
     pub row_format: Option<Box<Expression>>,
 }
 
-/// ForeignKey
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ForeignKey {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub reference: Option<Box<Expression>>,
-//     #[serde(default)]
     pub delete: Option<Box<Expression>>,
-//     #[serde(default)]
     pub update: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// ColumnPrefix
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ColumnPrefix {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// PrimaryKey
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PrimaryKey {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
-//     #[serde(default)]
     pub include: Option<Box<Expression>>,
 }
 
-/// Into
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IntoClause {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub temporary: bool,
-//     #[serde(default)]
     pub unlogged: Option<Box<Expression>>,
-//     #[serde(default)]
     pub bulk_collect: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// JoinHint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JoinHint {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Opclass
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Opclass {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Index
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Index {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub table: Option<Box<Expression>>,
-//     #[serde(default)]
     pub unique: bool,
-//     #[serde(default)]
     pub primary: Option<Box<Expression>>,
-//     #[serde(default)]
     pub amp: Option<Box<Expression>>,
-//     #[serde(default)]
     pub params: Vec<Expression>,
 }
 
-/// IndexParameters
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IndexParameters {
-//     #[serde(default)]
     pub using: Option<Box<Expression>>,
-//     #[serde(default)]
     pub include: Option<Box<Expression>>,
-//     #[serde(default)]
     pub columns: Vec<Expression>,
-//     #[serde(default)]
     pub with_storage: Option<Box<Expression>>,
-//     #[serde(default)]
     pub partition_by: Option<Box<Expression>>,
-//     #[serde(default)]
     pub tablespace: Option<Box<Expression>>,
-//     #[serde(default)]
     pub where_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub on: Option<Box<Expression>>,
 }
 
-/// ConditionalInsert
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConditionalInsert {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub else_: Option<Box<Expression>>,
 }
 
-/// MultitableInserts
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MultitableInserts {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
     pub kind: String,
-//     #[serde(default)]
     pub source: Option<Box<Expression>>,
-    /// Leading comments before the statement
-//     #[serde(default)]
     pub leading_comments: Vec<String>,
-    /// OVERWRITE modifier (Snowflake: INSERT OVERWRITE ALL)
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub overwrite: bool,
 }
 
-/// OnConflict
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OnConflict {
-//     #[serde(default)]
     pub duplicate: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub action: Option<Box<Expression>>,
-//     #[serde(default)]
     pub conflict_keys: Option<Box<Expression>>,
-//     #[serde(default)]
     pub index_predicate: Option<Box<Expression>>,
-//     #[serde(default)]
     pub constraint: Option<Box<Expression>>,
-//     #[serde(default)]
     pub where_: Option<Box<Expression>>,
 }
 
-/// OnCondition
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OnCondition {
-//     #[serde(default)]
     pub error: Option<Box<Expression>>,
-//     #[serde(default)]
     pub empty: Option<Box<Expression>>,
-//     #[serde(default)]
     pub null: Option<Box<Expression>>,
 }
 
-/// Returning
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Returning {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub into: Option<Box<Expression>>,
 }
 
-/// Introducer
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Introducer {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// PartitionRange
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionRange {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Group
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Group {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub grouping_sets: Option<Box<Expression>>,
-//     #[serde(default)]
     pub cube: Option<Box<Expression>>,
-//     #[serde(default)]
     pub rollup: Option<Box<Expression>>,
-//     #[serde(default)]
     pub totals: Option<Box<Expression>>,
-    /// GROUP BY modifier: Some(true) = ALL, Some(false) = DISTINCT, None = no modifier
-//     #[serde(default)]
     pub all: Option<bool>,
 }
 
-/// Cube
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Cube {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Rollup
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rollup {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// GroupingSets
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GroupingSets {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// LimitOptions
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LimitOptions {
-//     #[serde(default)]
     pub percent: Option<Box<Expression>>,
-//     #[serde(default)]
     pub rows: Option<Box<Expression>>,
-//     #[serde(default)]
     pub with_ties: Option<Box<Expression>>,
 }
 
-/// Lateral
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Lateral {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub view: Option<Box<Expression>>,
-//     #[serde(default)]
     pub outer: Option<Box<Expression>>,
-//     #[serde(default)]
     pub alias: Option<String>,
-    /// Whether the alias was originally quoted (backtick/double-quote)
-//     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub alias_quoted: bool,
-//     #[serde(default)]
     pub cross_apply: Option<Box<Expression>>,
-//     #[serde(default)]
     pub ordinality: Option<Box<Expression>>,
-    /// Column aliases for the lateral expression (e.g., LATERAL func() AS alias(col1, col2))
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub column_aliases: Vec<String>,
 }
 
-/// TableFromRows
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableFromRows {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub alias: Option<String>,
-//     #[serde(default)]
     pub joins: Vec<Expression>,
-//     #[serde(default)]
     pub pivots: Option<Box<Expression>>,
-//     #[serde(default)]
     pub sample: Option<Box<Expression>>,
 }
 
-/// RowsFrom - PostgreSQL ROWS FROM (func1(args) AS alias1(...), func2(args) AS alias2(...)) syntax
-/// Used for set-returning functions with typed column definitions
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RowsFrom {
-    /// List of function expressions, each potentially with an alias and typed columns
     pub expressions: Vec<Expression>,
-    /// WITH ORDINALITY modifier
-//     #[serde(default)]
     pub ordinality: bool,
-    /// Optional outer alias: ROWS FROM (...) AS alias(col1 type1, col2 type2)
-//     #[serde(default)]
     pub alias: Option<Box<Expression>>,
 }
 
-/// WithFill
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithFill {
-//     #[serde(default)]
     pub from_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub to: Option<Box<Expression>>,
-//     #[serde(default)]
     pub step: Option<Box<Expression>>,
-//     #[serde(default)]
     pub staleness: Option<Box<Expression>>,
-//     #[serde(default)]
     pub interpolate: Option<Box<Expression>>,
 }
 
-/// Property
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Property {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub value: Option<Box<Expression>>,
 }
 
-/// GrantPrivilege
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GrantPrivilege {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// AllowedValuesProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AllowedValuesProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// AlgorithmProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlgorithmProperty {
     pub this: Box<Expression>,
 }
 
-/// AutoIncrementProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AutoIncrementProperty {
     pub this: Box<Expression>,
 }
 
-/// AutoRefreshProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AutoRefreshProperty {
     pub this: Box<Expression>,
 }
 
-/// BackupProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BackupProperty {
     pub this: Box<Expression>,
 }
 
-/// BuildProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BuildProperty {
     pub this: Box<Expression>,
 }
 
-/// BlockCompressionProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BlockCompressionProperty {
-//     #[serde(default)]
     pub autotemp: Option<Box<Expression>>,
-//     #[serde(default)]
     pub always: Option<Box<Expression>>,
-//     #[serde(default)]
     pub default: Option<Box<Expression>>,
-//     #[serde(default)]
     pub manual: Option<Box<Expression>>,
-//     #[serde(default)]
     pub never: Option<Box<Expression>>,
 }
 
-/// CharacterSetProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CharacterSetProperty {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub default: Option<Box<Expression>>,
 }
 
-/// ChecksumProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChecksumProperty {
-//     #[serde(default)]
     pub on: Option<Box<Expression>>,
-//     #[serde(default)]
     pub default: Option<Box<Expression>>,
 }
 
-/// CollateProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CollateProperty {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub default: Option<Box<Expression>>,
 }
 
-/// DataBlocksizeProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DataBlocksizeProperty {
-//     #[serde(default)]
     pub size: Option<i64>,
-//     #[serde(default)]
     pub units: Option<Box<Expression>>,
-//     #[serde(default)]
     pub minimum: Option<Box<Expression>>,
-//     #[serde(default)]
     pub maximum: Option<Box<Expression>>,
-//     #[serde(default)]
     pub default: Option<Box<Expression>>,
 }
 
-/// DataDeletionProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DataDeletionProperty {
-    /// Syntax marker for the ON/OFF keyword, not a transformable boolean expression.
-    // #[ast(skip)]
     pub on: Box<Expression>,
-//     #[serde(default)]
     pub filter_column: Option<Box<Expression>>,
-//     #[serde(default)]
     pub retention_period: Option<Box<Expression>>,
 }
 
-/// DefinerProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DefinerProperty {
     pub this: Box<Expression>,
 }
 
-/// DistKeyProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DistKeyProperty {
     pub this: Box<Expression>,
 }
 
-/// DistributedByProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DistributedByProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
     pub kind: String,
-//     #[serde(default)]
     pub buckets: Option<Box<Expression>>,
-//     #[serde(default)]
     pub order: Option<Box<Expression>>,
 }
 
-/// DistStyleProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DistStyleProperty {
     pub this: Box<Expression>,
 }
 
-/// DuplicateKeyProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DuplicateKeyProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// EngineProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EngineProperty {
     pub this: Box<Expression>,
 }
 
-/// ToTableProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToTableProperty {
     pub this: Box<Expression>,
 }
 
-/// ExecuteAsProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExecuteAsProperty {
     pub this: Box<Expression>,
 }
 
-/// ExternalProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExternalProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// FallbackProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FallbackProperty {
-//     #[serde(default)]
     pub no: Option<Box<Expression>>,
-//     #[serde(default)]
     pub protection: Option<Box<Expression>>,
 }
 
-/// FileFormatProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FileFormatProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub hive_format: Option<Box<Expression>>,
 }
 
-/// CredentialsProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CredentialsProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// FreespaceProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FreespaceProperty {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub percent: Option<Box<Expression>>,
 }
 
-/// InheritsProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InheritsProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// InputModelProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InputModelProperty {
     pub this: Box<Expression>,
 }
 
-/// OutputModelProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OutputModelProperty {
     pub this: Box<Expression>,
 }
 
-/// IsolatedLoadingProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IsolatedLoadingProperty {
-//     #[serde(default)]
     pub no: Option<Box<Expression>>,
-//     #[serde(default)]
     pub concurrent: Option<Box<Expression>>,
-//     #[serde(default)]
     pub target: Option<Box<Expression>>,
 }
 
-/// JournalProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JournalProperty {
-//     #[serde(default)]
     pub no: Option<Box<Expression>>,
-//     #[serde(default)]
     pub dual: Option<Box<Expression>>,
-//     #[serde(default)]
     pub before: Option<Box<Expression>>,
-//     #[serde(default)]
     pub local: Option<Box<Expression>>,
-//     #[serde(default)]
     pub after: Option<Box<Expression>>,
 }
 
-/// LanguageProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LanguageProperty {
     pub this: Box<Expression>,
 }
 
-/// EnviromentProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EnviromentProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// ClusteredByProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClusteredByProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub sorted_by: Option<Box<Expression>>,
-//     #[serde(default)]
     pub buckets: Option<Box<Expression>>,
 }
 
-/// DictProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DictProperty {
     pub this: Box<Expression>,
     pub kind: String,
-//     #[serde(default)]
     pub settings: Option<Box<Expression>>,
 }
 
-/// DictRange
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DictRange {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub min: Option<Box<Expression>>,
-//     #[serde(default)]
     pub max: Option<Box<Expression>>,
 }
 
-/// OnCluster
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OnCluster {
     pub this: Box<Expression>,
 }
 
-/// LikeProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LikeProperty {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// LocationProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LocationProperty {
     pub this: Box<Expression>,
 }
 
-/// LockProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LockProperty {
     pub this: Box<Expression>,
 }
 
-/// LockingProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LockingProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
     pub kind: String,
-//     #[serde(default)]
     pub for_or_in: Option<Box<Expression>>,
-//     #[serde(default)]
     pub lock_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub override_: Option<Box<Expression>>,
 }
 
-/// LogProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LogProperty {
-//     #[serde(default)]
     pub no: Option<Box<Expression>>,
 }
 
-/// MaterializedProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MaterializedProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// MergeBlockRatioProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MergeBlockRatioProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub no: Option<Box<Expression>>,
-//     #[serde(default)]
     pub default: Option<Box<Expression>>,
-//     #[serde(default)]
     pub percent: Option<Box<Expression>>,
 }
 
-/// OnProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OnProperty {
     pub this: Box<Expression>,
 }
 
-/// OnCommitProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OnCommitProperty {
-//     #[serde(default)]
     pub delete: Option<Box<Expression>>,
 }
 
-/// PartitionedByProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionedByProperty {
     pub this: Box<Expression>,
 }
 
-/// BigQuery PARTITION BY property in CREATE TABLE statements.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionByProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// PartitionedByBucket
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionedByBucket {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// BigQuery CLUSTER BY property in CREATE TABLE statements.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClusterByColumnsProperty {
-//     #[serde(default)]
     pub columns: Vec<Identifier>,
 }
 
-/// PartitionByTruncate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionByTruncate {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// PartitionByRangeProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionByRangeProperty {
-//     #[serde(default)]
     pub partition_expressions: Option<Box<Expression>>,
-//     #[serde(default)]
     pub create_expressions: Option<Box<Expression>>,
 }
 
-/// PartitionByRangePropertyDynamic
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionByRangePropertyDynamic {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-    /// Use START/END/EVERY keywords (StarRocks) instead of FROM/TO/INTERVAL (Doris)
-//     #[serde(default)]
     pub use_start_end: bool,
-//     #[serde(default)]
     pub end: Option<Box<Expression>>,
-//     #[serde(default)]
     pub every: Option<Box<Expression>>,
 }
 
-/// PartitionByListProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionByListProperty {
-//     #[serde(default)]
     pub partition_expressions: Option<Box<Expression>>,
-//     #[serde(default)]
     pub create_expressions: Option<Box<Expression>>,
 }
 
-/// PartitionList
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionList {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Partition - represents PARTITION/SUBPARTITION clause
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Partition {
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub subpartition: bool,
 }
 
-/// RefreshTriggerProperty - Doris REFRESH clause for materialized views
-/// e.g., REFRESH COMPLETE ON MANUAL, REFRESH AUTO ON SCHEDULE EVERY 5 MINUTE
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RefreshTriggerProperty {
-    /// Method: COMPLETE or AUTO
     pub method: String,
-    /// Trigger kind: MANUAL, COMMIT, or SCHEDULE
-//     #[serde(default)]
     pub kind: Option<String>,
-    /// For SCHEDULE: EVERY n (the number)
-//     #[serde(default)]
     pub every: Option<Box<Expression>>,
-    /// For SCHEDULE: the time unit (MINUTE, HOUR, DAY, etc.)
-//     #[serde(default)]
     pub unit: Option<String>,
-    /// For SCHEDULE: STARTS 'datetime'
-//     #[serde(default)]
     pub starts: Option<Box<Expression>>,
 }
 
-/// UniqueKeyProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UniqueKeyProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// RollupProperty - StarRocks ROLLUP (index_name(col1, col2), ...)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RollupProperty {
     pub expressions: Vec<RollupIndex>,
 }
 
-/// RollupIndex - A single rollup index: name(col1, col2)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RollupIndex {
     pub name: Identifier,
     pub expressions: Vec<Identifier>,
 }
 
-/// PartitionBoundSpec
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionBoundSpec {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub from_expressions: Option<Box<Expression>>,
-//     #[serde(default)]
     pub to_expressions: Option<Box<Expression>>,
 }
 
-/// PartitionedOfProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PartitionedOfProperty {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RemoteWithConnectionModelProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RemoteWithConnectionModelProperty {
     pub this: Box<Expression>,
 }
 
-/// ReturnsProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReturnsProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub is_table: Option<Box<Expression>>,
-//     #[serde(default)]
     pub table: Option<Box<Expression>>,
-//     #[serde(default)]
     pub null: Option<Box<Expression>>,
 }
 
-/// RowFormatProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RowFormatProperty {
     pub this: Box<Expression>,
 }
 
-/// RowFormatDelimitedProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RowFormatDelimitedProperty {
-//     #[serde(default)]
     pub fields: Option<Box<Expression>>,
-//     #[serde(default)]
     pub escaped: Option<Box<Expression>>,
-//     #[serde(default)]
     pub collection_items: Option<Box<Expression>>,
-//     #[serde(default)]
     pub map_keys: Option<Box<Expression>>,
-//     #[serde(default)]
     pub lines: Option<Box<Expression>>,
-//     #[serde(default)]
     pub null: Option<Box<Expression>>,
-//     #[serde(default)]
-    // pub serde: Option<Box<Expression>>,
 }
 
-// /// RowFormatSerdeProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RowFormatSerdeProperty {
     pub this: Box<Expression>,
-//     #[serde(default)]
-//     pub serde_properties: Option<Box<Expression>>,
 }
 
-/// QueryTransform
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QueryTransform {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub command_script: Option<Box<Expression>>,
-//     #[serde(default)]
     pub schema: Option<Box<Expression>>,
-//     #[serde(default)]
     pub row_format_before: Option<Box<Expression>>,
-//     #[serde(default)]
     pub record_writer: Option<Box<Expression>>,
-//     #[serde(default)]
     pub row_format_after: Option<Box<Expression>>,
-//     #[serde(default)]
     pub record_reader: Option<Box<Expression>>,
 }
 
-/// SampleProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SampleProperty {
     pub this: Box<Expression>,
 }
 
-/// SecurityProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SecurityProperty {
     pub this: Box<Expression>,
 }
 
-/// SchemaCommentProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SchemaCommentProperty {
     pub this: Box<Expression>,
 }
 
-/// SemanticView
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SemanticView {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub metrics: Option<Box<Expression>>,
-//     #[serde(default)]
     pub dimensions: Option<Box<Expression>>,
-//     #[serde(default)]
     pub facts: Option<Box<Expression>>,
-//     #[serde(default)]
     pub where_: Option<Box<Expression>>,
 }
 
-// /// SerdeProperties
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SerdeProperties {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub with_: Option<Box<Expression>>,
 }
 
-/// SetProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SetProperty {
-//     #[serde(default)]
     pub multi: Option<Box<Expression>>,
 }
 
-/// SharingProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SharingProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// SetConfigProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SetConfigProperty {
     pub this: Box<Expression>,
 }
 
-/// SettingsProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SettingsProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// SortKeyProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SortKeyProperty {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub compound: Option<Box<Expression>>,
 }
 
-/// SqlReadWriteProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SqlReadWriteProperty {
     pub this: Box<Expression>,
 }
 
-/// SqlSecurityProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SqlSecurityProperty {
     pub this: Box<Expression>,
 }
 
-/// StabilityProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StabilityProperty {
     pub this: Box<Expression>,
 }
 
-/// StorageHandlerProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StorageHandlerProperty {
     pub this: Box<Expression>,
 }
 
-/// TemporaryProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TemporaryProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// Tags
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Tags {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// TransformModelProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TransformModelProperty {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// TransientProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TransientProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// UsingTemplateProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UsingTemplateProperty {
     pub this: Box<Expression>,
 }
 
-/// ViewAttributeProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ViewAttributeProperty {
     pub this: Box<Expression>,
 }
 
-/// VolatileProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VolatileProperty {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// WithDataProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithDataProperty {
-//     #[serde(default)]
     pub no: Option<Box<Expression>>,
-//     #[serde(default)]
     pub statistics: Option<Box<Expression>>,
 }
 
-/// WithJournalTableProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithJournalTableProperty {
     pub this: Box<Expression>,
 }
 
-/// WithSchemaBindingProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithSchemaBindingProperty {
     pub this: Box<Expression>,
 }
 
-/// WithSystemVersioningProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithSystemVersioningProperty {
-//     #[serde(default)]
     pub on: Option<Box<Expression>>,
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub data_consistency: Option<Box<Expression>>,
-//     #[serde(default)]
     pub retention_period: Option<Box<Expression>>,
-//     #[serde(default)]
     pub with_: Option<Box<Expression>>,
 }
 
-/// WithProcedureOptions
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithProcedureOptions {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// EncodeProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EncodeProperty {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub properties: Vec<Expression>,
-//     #[serde(default)]
     pub key: Option<Box<Expression>>,
 }
 
-/// IncludeProperty
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IncludeProperty {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub alias: Option<String>,
-//     #[serde(default)]
     pub column_def: Option<Box<Expression>>,
 }
 
-/// Properties
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Properties {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Key/value pair in a BigQuery OPTIONS (...) clause.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OptionEntry {
     pub key: Identifier,
     pub value: Expression,
 }
 
-/// Typed BigQuery OPTIONS (...) property for CREATE TABLE and related DDL.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OptionsProperty {
-//     #[serde(default)]
     pub entries: Vec<OptionEntry>,
 }
 
-/// InputOutputFormat
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InputOutputFormat {
-//     #[serde(default)]
     pub input_format: Option<Box<Expression>>,
-//     #[serde(default)]
     pub output_format: Option<Box<Expression>>,
 }
 
-/// Reference
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Reference {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// QueryOption
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QueryOption {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// WithTableHint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WithTableHint {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// IndexTableHint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IndexTableHint {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub target: Option<Box<Expression>>,
 }
 
-/// Get
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Get {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub target: Option<Box<Expression>>,
-//     #[serde(default)]
     pub properties: Vec<Expression>,
 }
 
-/// SetOperation
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SetOperation {
-//     #[serde(default)]
     pub with_: Option<Box<Expression>>,
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub distinct: bool,
-//     #[serde(default)]
     pub by_name: Option<Box<Expression>>,
-//     #[serde(default)]
     pub side: Option<Box<Expression>>,
-//     #[serde(default)]
     pub kind: Option<String>,
-//     #[serde(default)]
     pub on: Option<Box<Expression>>,
 }
 
-/// Var - Simple variable reference (for SQL variables, keywords as values)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Var {
     pub this: String,
 }
 
-/// Variadic - represents VARIADIC prefix on function arguments (PostgreSQL)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Variadic {
     pub this: Box<Expression>,
 }
 
-/// Version
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Version {
     pub this: Box<Expression>,
     pub kind: String,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// Schema
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Schema {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Lock
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Lock {
-//     #[serde(default)]
     pub update: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub wait: Option<Box<Expression>>,
-//     #[serde(default)]
     pub key: Option<Box<Expression>>,
 }
 
-/// TableSample - wraps an expression with a TABLESAMPLE clause
-/// Used when TABLESAMPLE follows a non-Table expression (subquery, function, etc.)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableSample {
-    /// The expression being sampled (subquery, function, etc.)
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub this: Option<Box<Expression>>,
-    /// The sample specification
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sample: Option<Box<Sample>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub method: Option<String>,
-//     #[serde(default)]
     pub bucket_numerator: Option<Box<Expression>>,
-//     #[serde(default)]
     pub bucket_denominator: Option<Box<Expression>>,
-//     #[serde(default)]
     pub bucket_field: Option<Box<Expression>>,
-//     #[serde(default)]
     pub percent: Option<Box<Expression>>,
-//     #[serde(default)]
     pub rows: Option<Box<Expression>>,
-//     #[serde(default)]
     pub size: Option<i64>,
-//     #[serde(default)]
     pub seed: Option<Box<Expression>>,
 }
 
-/// Tags are used for generating arbitrary sql like SELECT <span>x</span>.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Tag {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub prefix: Option<Box<Expression>>,
-//     #[serde(default)]
     pub postfix: Option<Box<Expression>>,
 }
 
-/// UnpivotColumns
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UnpivotColumns {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// SessionParameter
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SessionParameter {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub kind: Option<String>,
 }
 
-/// PseudoType
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PseudoType {
     pub this: Box<Expression>,
 }
 
-/// ObjectIdentifier
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ObjectIdentifier {
     pub this: Box<Expression>,
 }
 
-/// Transaction
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Transaction {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub modes: Option<Box<Expression>>,
-//     #[serde(default)]
     pub mark: Option<Box<Expression>>,
 }
 
-/// Commit
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Commit {
-//     #[serde(default)]
     pub chain: Option<Box<Expression>>,
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub durability: Option<Box<Expression>>,
 }
 
-/// Rollback
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rollback {
-//     #[serde(default)]
     pub savepoint: Option<Box<Expression>>,
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// AlterSession
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlterSession {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub unset: Option<Box<Expression>>,
 }
 
-/// Analyze
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Analyze {
-//     #[serde(default)]
     pub kind: Option<String>,
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
-//     #[serde(default)]
     pub mode: Option<Box<Expression>>,
-//     #[serde(default)]
     pub partition: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub properties: Vec<Expression>,
-    /// Column list for ANALYZE tbl(col1, col2) syntax (PostgreSQL)
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub columns: Vec<String>,
 }
 
-/// AnalyzeStatistics
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AnalyzeStatistics {
     pub kind: String,
-//     #[serde(default)]
     pub option: Option<Box<Expression>>,
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// AnalyzeHistogram
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AnalyzeHistogram {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub update_options: Option<Box<Expression>>,
 }
 
-/// AnalyzeSample
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AnalyzeSample {
     pub kind: String,
-//     #[serde(default)]
     pub sample: Option<Box<Expression>>,
 }
 
-/// AnalyzeListChainedRows
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AnalyzeListChainedRows {
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// AnalyzeDelete
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AnalyzeDelete {
-//     #[serde(default)]
     pub kind: Option<String>,
 }
 
-/// AnalyzeWith
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AnalyzeWith {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// AnalyzeValidate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AnalyzeValidate {
     pub kind: String,
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// AddPartition
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AddPartition {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub exists: bool,
-//     #[serde(default)]
     pub location: Option<Box<Expression>>,
 }
 
-/// AttachOption
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AttachOption {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// DropPartition
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DropPartition {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub exists: bool,
 }
 
-/// ReplacePartition
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReplacePartition {
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub source: Option<Box<Expression>>,
 }
 
-/// DPipe
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DPipe {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// Operator
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Operator {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub operator: Option<Box<Expression>>,
     pub expression: Box<Expression>,
-    /// Comments between OPERATOR() and the RHS expression
-//     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<String>,
 }
 
-/// PivotAny
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PivotAny {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// Aliases
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Aliases {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// AtIndex
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AtIndex {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// FromTimeZone
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FromTimeZone {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
 }
 
-/// Format override for a column in Teradata
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FormatPhrase {
     pub this: Box<Expression>,
     pub format: String,
 }
 
-/// ForIn
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ForIn {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Automatically converts unit arg into a var.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeUnit {
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// IntervalOp
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IntervalOp {
-//     #[serde(default)]
     pub unit: Option<String>,
     pub expression: Box<Expression>,
 }
 
-/// HavingMax
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HavingMax {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub max: Option<Box<Expression>>,
 }
 
-/// CosineDistance
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CosineDistance {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// DotProduct
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DotProduct {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// EuclideanDistance
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EuclideanDistance {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// ManhattanDistance
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ManhattanDistance {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// JarowinklerSimilarity
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JarowinklerSimilarity {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Booland
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Booland {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Boolor
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Boolor {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// ParameterizedAgg
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParameterizedAgg {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub params: Vec<Expression>,
 }
 
-/// ArgMax
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArgMax {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub count: Option<Box<Expression>>,
 }
 
-/// ArgMin
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArgMin {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub count: Option<Box<Expression>>,
 }
 
-/// ApproxTopK
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxTopK {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub counters: Option<Box<Expression>>,
 }
 
-/// ApproxTopKAccumulate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxTopKAccumulate {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// ApproxTopKCombine
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxTopKCombine {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// ApproxTopKEstimate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxTopKEstimate {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// ApproxTopSum
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxTopSum {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub count: Option<Box<Expression>>,
 }
 
-/// ApproxQuantiles
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxQuantiles {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// Minhash
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Minhash {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// FarmFingerprint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FarmFingerprint {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Float64
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Float64 {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// Transform
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Transform {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Translate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Translate {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub from_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub to: Option<Box<Expression>>,
 }
 
-/// Grouping
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Grouping {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// GroupingId
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GroupingId {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Anonymous
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Anonymous {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// AnonymousAggFunc
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AnonymousAggFunc {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// CombinedAggFunc
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CombinedAggFunc {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// CombinedParameterizedAgg
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CombinedParameterizedAgg {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub params: Vec<Expression>,
 }
 
-/// HashAgg
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HashAgg {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Hll
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Hll {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Apply
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Apply {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// ToBoolean
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToBoolean {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// List
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct List {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// ToMap - Materialize-style map constructor
-/// Can hold either:
-/// - A SELECT subquery (MAP(SELECT 'a', 1))
-/// - A struct with key=>value entries (MAP['a' => 1, 'b' => 2])
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToMap {
-    /// Either a Select subquery or a Struct containing PropertyEQ entries
     pub this: Box<Expression>,
 }
 
-/// Pad
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pad {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub fill_pattern: Option<Box<Expression>>,
-//     #[serde(default)]
     pub is_left: Option<Box<Expression>>,
 }
 
-/// ToChar
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToChar {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
-//     #[serde(default)]
     pub nlsparam: Option<Box<Expression>>,
-//     #[serde(default)]
     pub is_numeric: Option<Box<Expression>>,
 }
 
-/// StringFunc - String type conversion function (BigQuery STRING)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StringFunc {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
 }
 
-/// ToNumber
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToNumber {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<Box<Expression>>,
-//     #[serde(default)]
     pub nlsparam: Option<Box<Expression>>,
-//     #[serde(default)]
     pub precision: Option<Box<Expression>>,
-//     #[serde(default)]
     pub scale: Option<Box<Expression>>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
-//     #[serde(default)]
     pub safe_name: Option<Box<Expression>>,
 }
 
-/// ToDouble
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToDouble {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// ToDecfloat
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToDecfloat {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
 }
 
-/// TryToDecfloat
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TryToDecfloat {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
 }
 
-/// ToFile
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToFile {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub path: Option<Box<Expression>>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// Columns
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Columns {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub unpack: Option<Box<Expression>>,
 }
 
-/// ConvertToCharset
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConvertToCharset {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub dest: Option<Box<Expression>>,
-//     #[serde(default)]
     pub source: Option<Box<Expression>>,
 }
 
-/// ConvertTimezone
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConvertTimezone {
-//     #[serde(default)]
     pub source_tz: Option<Box<Expression>>,
-//     #[serde(default)]
     pub target_tz: Option<Box<Expression>>,
-//     #[serde(default)]
     pub timestamp: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// GenerateSeries
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GenerateSeries {
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-//     #[serde(default)]
     pub end: Option<Box<Expression>>,
-//     #[serde(default)]
     pub step: Option<Box<Expression>>,
-//     #[serde(default)]
     pub is_end_exclusive: Option<Box<Expression>>,
 }
 
-/// AIAgg
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AIAgg {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// AIClassify
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AIClassify {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub categories: Option<Box<Expression>>,
-//     #[serde(default)]
     pub config: Option<Box<Expression>>,
 }
 
-/// ArrayAll
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArrayAll {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// ArrayAny
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArrayAny {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// ArrayConstructCompact
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArrayConstructCompact {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// StPoint
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StPoint {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub null: Option<Box<Expression>>,
 }
 
-/// StDistance
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StDistance {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub use_spheroid: Option<Box<Expression>>,
 }
 
-/// StringToArray
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StringToArray {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub null: Option<Box<Expression>>,
 }
 
-/// ArraySum
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArraySum {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// ObjectAgg
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ObjectAgg {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// CastToStrType
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CastToStrType {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub to: Option<Box<Expression>>,
 }
 
-/// CheckJson
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckJson {
     pub this: Box<Expression>,
 }
 
-/// CheckXml
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CheckXml {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub disable_auto_convert: Option<Box<Expression>>,
 }
 
-/// TranslateCharacters
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TranslateCharacters {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub with_error: Option<Box<Expression>>,
 }
 
-/// CurrentSchemas
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrentSchemas {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// CurrentDatetime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrentDatetime {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// Localtime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Localtime {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// Localtimestamp
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Localtimestamp {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// Systimestamp
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Systimestamp {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// CurrentSchema
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrentSchema {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// CurrentUser
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurrentUser {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// SessionUser - MySQL/PostgreSQL SESSION_USER function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SessionUser;
 
-/// JSONPathRoot - Represents $ in JSON path expressions
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathRoot;
 
-/// UtcTime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UtcTime {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// UtcTimestamp
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UtcTimestamp {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// TimestampFunc - TIMESTAMP constructor function
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimestampFunc {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
-//     #[serde(default)]
     pub with_tz: Option<bool>,
-//     #[serde(default)]
     pub safe: Option<bool>,
 }
 
-/// DateBin
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DateBin {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
-//     #[serde(default)]
     pub origin: Option<Box<Expression>>,
 }
 
-/// Datetime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Datetime {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// DatetimeAdd
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DatetimeAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// DatetimeSub
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DatetimeSub {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// DatetimeDiff
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DatetimeDiff {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// DatetimeTrunc
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DatetimeTrunc {
     pub this: Box<Expression>,
     pub unit: String,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
 }
 
-/// Dayname
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Dayname {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub abbreviated: Option<Box<Expression>>,
 }
 
-/// MakeInterval
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MakeInterval {
-//     #[serde(default)]
     pub year: Option<Box<Expression>>,
-//     #[serde(default)]
     pub month: Option<Box<Expression>>,
-//     #[serde(default)]
     pub week: Option<Box<Expression>>,
-//     #[serde(default)]
     pub day: Option<Box<Expression>>,
-//     #[serde(default)]
     pub hour: Option<Box<Expression>>,
-//     #[serde(default)]
     pub minute: Option<Box<Expression>>,
-//     #[serde(default)]
     pub second: Option<Box<Expression>>,
 }
 
-/// PreviousDay
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PreviousDay {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Elt
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Elt {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// TimestampAdd
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimestampAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// TimestampSub
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimestampSub {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// TimestampDiff
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimestampDiff {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// TimeSlice
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeSlice {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
     pub unit: String,
-//     #[serde(default)]
     pub kind: Option<String>,
 }
 
-/// TimeAdd
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// TimeSub
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeSub {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// TimeDiff
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeDiff {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// TimeTrunc
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeTrunc {
     pub this: Box<Expression>,
     pub unit: String,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
 }
 
-/// DateFromParts
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DateFromParts {
-//     #[serde(default)]
     pub year: Option<Box<Expression>>,
-//     #[serde(default)]
     pub month: Option<Box<Expression>>,
-//     #[serde(default)]
     pub day: Option<Box<Expression>>,
-//     #[serde(default)]
     pub allow_overflow: Option<Box<Expression>>,
 }
 
-/// TimeFromParts
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeFromParts {
-//     #[serde(default)]
     pub hour: Option<Box<Expression>>,
-//     #[serde(default)]
     pub min: Option<Box<Expression>>,
-//     #[serde(default)]
     pub sec: Option<Box<Expression>>,
-//     #[serde(default)]
     pub nano: Option<Box<Expression>>,
-//     #[serde(default)]
     pub fractions: Option<Box<Expression>>,
-//     #[serde(default)]
     pub precision: Option<i64>,
 }
 
-/// DecodeCase
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DecodeCase {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Decrypt
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Decrypt {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub passphrase: Option<Box<Expression>>,
-//     #[serde(default)]
     pub aad: Option<Box<Expression>>,
-//     #[serde(default)]
     pub encryption_method: Option<Box<Expression>>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// DecryptRaw
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DecryptRaw {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub key: Option<Box<Expression>>,
-//     #[serde(default)]
     pub iv: Option<Box<Expression>>,
-//     #[serde(default)]
     pub aad: Option<Box<Expression>>,
-//     #[serde(default)]
     pub encryption_method: Option<Box<Expression>>,
-//     #[serde(default)]
     pub aead: Option<Box<Expression>>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// Encode
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Encode {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub charset: Option<Box<Expression>>,
 }
 
-/// Encrypt
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Encrypt {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub passphrase: Option<Box<Expression>>,
-//     #[serde(default)]
     pub aad: Option<Box<Expression>>,
-//     #[serde(default)]
     pub encryption_method: Option<Box<Expression>>,
 }
 
-/// EncryptRaw
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EncryptRaw {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub key: Option<Box<Expression>>,
-//     #[serde(default)]
     pub iv: Option<Box<Expression>>,
-//     #[serde(default)]
     pub aad: Option<Box<Expression>>,
-//     #[serde(default)]
     pub encryption_method: Option<Box<Expression>>,
 }
 
-/// EqualNull
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EqualNull {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// ToBinary
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToBinary {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// Base64DecodeBinary
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Base64DecodeBinary {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub alphabet: Option<Box<Expression>>,
 }
 
-/// Base64DecodeString
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Base64DecodeString {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub alphabet: Option<Box<Expression>>,
 }
 
-/// Base64Encode
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Base64Encode {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub max_line_length: Option<Box<Expression>>,
-//     #[serde(default)]
     pub alphabet: Option<Box<Expression>>,
 }
 
-/// TryBase64DecodeBinary
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TryBase64DecodeBinary {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub alphabet: Option<Box<Expression>>,
 }
 
-/// TryBase64DecodeString
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TryBase64DecodeString {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub alphabet: Option<Box<Expression>>,
 }
 
-/// GapFill
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GapFill {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub ts_column: Option<Box<Expression>>,
-//     #[serde(default)]
     pub bucket_width: Option<Box<Expression>>,
-//     #[serde(default)]
     pub partitioning_columns: Option<Box<Expression>>,
-//     #[serde(default)]
     pub value_columns: Option<Box<Expression>>,
-//     #[serde(default)]
     pub origin: Option<Box<Expression>>,
-//     #[serde(default)]
     pub ignore_nulls: Option<Box<Expression>>,
 }
 
-/// GenerateDateArray
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GenerateDateArray {
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-//     #[serde(default)]
     pub end: Option<Box<Expression>>,
-//     #[serde(default)]
     pub step: Option<Box<Expression>>,
 }
 
-/// GenerateTimestampArray
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GenerateTimestampArray {
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-//     #[serde(default)]
     pub end: Option<Box<Expression>>,
-//     #[serde(default)]
     pub step: Option<Box<Expression>>,
 }
 
-/// GetExtract
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GetExtract {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Getbit
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Getbit {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub zero_is_msb: Option<Box<Expression>>,
 }
 
-/// OverflowTruncateBehavior
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OverflowTruncateBehavior {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub with_count: Option<Box<Expression>>,
 }
 
-/// HexEncode
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HexEncode {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub case: Option<Box<Expression>>,
 }
 
-/// Compress
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Compress {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub method: Option<String>,
 }
 
-/// DecompressBinary
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DecompressBinary {
     pub this: Box<Expression>,
     pub method: String,
 }
 
-/// DecompressString
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DecompressString {
     pub this: Box<Expression>,
     pub method: String,
 }
 
-/// Xor
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Xor {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Nullif
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Nullif {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// JSON
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSON {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub with_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub unique: bool,
 }
 
-/// JSONPath
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPath {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub escape: Option<Box<Expression>>,
 }
 
-/// JSONPathFilter
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathFilter {
     pub this: Box<Expression>,
 }
 
-/// JSONPathKey
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathKey {
     pub this: Box<Expression>,
 }
 
-/// JSONPathRecursive
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathRecursive {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// JSONPathScript
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathScript {
     pub this: Box<Expression>,
 }
 
-/// JSONPathSlice
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathSlice {
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-//     #[serde(default)]
     pub end: Option<Box<Expression>>,
-//     #[serde(default)]
     pub step: Option<Box<Expression>>,
 }
 
-/// JSONPathSelector
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathSelector {
     pub this: Box<Expression>,
 }
 
-/// JSONPathSubscript
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathSubscript {
     pub this: Box<Expression>,
 }
 
-/// JSONPathUnion
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONPathUnion {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Format
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Format {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// JSONKeys
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONKeys {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// JSONKeyValue
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONKeyValue {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// JSONKeysAtDepth
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONKeysAtDepth {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub mode: Option<Box<Expression>>,
 }
 
-/// JSONObject
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONObject {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub null_handling: Option<Box<Expression>>,
-//     #[serde(default)]
     pub unique_keys: Option<Box<Expression>>,
-//     #[serde(default)]
     pub return_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub encoding: Option<Box<Expression>>,
 }
 
-/// JSONObjectAgg
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONObjectAgg {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub null_handling: Option<Box<Expression>>,
-//     #[serde(default)]
     pub unique_keys: Option<Box<Expression>>,
-//     #[serde(default)]
     pub return_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub encoding: Option<Box<Expression>>,
 }
 
-/// JSONBObjectAgg
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONBObjectAgg {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// JSONArray
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONArray {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub null_handling: Option<Box<Expression>>,
-//     #[serde(default)]
     pub return_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub strict: Option<Box<Expression>>,
 }
 
-/// JSONArrayAgg
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONArrayAgg {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub order: Option<Box<Expression>>,
-//     #[serde(default)]
     pub null_handling: Option<Box<Expression>>,
-//     #[serde(default)]
     pub return_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub strict: Option<Box<Expression>>,
 }
 
-/// JSONExists
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONExists {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub path: Option<Box<Expression>>,
-//     #[serde(default)]
     pub passing: Option<Box<Expression>>,
-//     #[serde(default)]
     pub on_condition: Option<Box<Expression>>,
-//     #[serde(default)]
     pub from_dcolonqmark: Option<Box<Expression>>,
 }
 
-/// JSONColumnDef
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONColumnDef {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub kind: Option<String>,
-//     #[serde(default)]
     pub format_json: bool,
-//     #[serde(default)]
     pub path: Option<Box<Expression>>,
-//     #[serde(default)]
     pub nested_schema: Option<Box<Expression>>,
-//     #[serde(default)]
     pub ordinality: Option<Box<Expression>>,
 }
 
-/// JSONSchema
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONSchema {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// JSONSet
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONSet {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// JSONStripNulls
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONStripNulls {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub include_arrays: Option<Box<Expression>>,
-//     #[serde(default)]
     pub remove_empty: Option<Box<Expression>>,
 }
 
-/// JSONValue
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONValue {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub path: Option<Box<Expression>>,
-//     #[serde(default)]
     pub returning: Option<Box<Expression>>,
-//     #[serde(default)]
     pub on_condition: Option<Box<Expression>>,
 }
 
-/// JSONValueArray
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONValueArray {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// JSONRemove
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONRemove {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// JSONTable
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONTable {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub schema: Option<Box<Expression>>,
-//     #[serde(default)]
     pub path: Option<Box<Expression>>,
-//     #[serde(default)]
     pub error_handling: Option<Box<Expression>>,
-//     #[serde(default)]
     pub empty_handling: Option<Box<Expression>>,
 }
 
-/// JSONType
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONType {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// ObjectInsert
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ObjectInsert {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub key: Option<Box<Expression>>,
-//     #[serde(default)]
     pub value: Option<Box<Expression>>,
-//     #[serde(default)]
     pub update_flag: Option<Box<Expression>>,
 }
 
-/// OpenJSONColumnDef
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OpenJSONColumnDef {
     pub this: Box<Expression>,
     pub kind: String,
-//     #[serde(default)]
     pub path: Option<Box<Expression>>,
-//     #[serde(default)]
     pub as_json: Option<Box<Expression>>,
-    /// The parsed data type for proper generation
-//     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data_type: Option<DataType>,
 }
 
-/// OpenJSON
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OpenJSON {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub path: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// JSONBExists
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONBExists {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub path: Option<Box<Expression>>,
 }
 
-/// JSONCast
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONCast {
     pub this: Box<Expression>,
     pub to: DataType,
 }
 
-/// JSONExtract
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONExtract {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub only_json_types: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub variant_extract: Option<Box<Expression>>,
-//     #[serde(default)]
     pub json_query: Option<Box<Expression>>,
-//     #[serde(default)]
     pub option: Option<Box<Expression>>,
-//     #[serde(default)]
     pub quote: Option<Box<Expression>>,
-//     #[serde(default)]
     pub on_condition: Option<Box<Expression>>,
-//     #[serde(default)]
     pub requires_json: Option<Box<Expression>>,
 }
 
-/// JSONExtractQuote
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONExtractQuote {
-//     #[serde(default)]
     pub option: Option<Box<Expression>>,
-//     #[serde(default)]
     pub scalar: Option<Box<Expression>>,
 }
 
-/// JSONExtractArray
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONExtractArray {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// JSONExtractScalar
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONExtractScalar {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub only_json_types: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub json_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub scalar_only: Option<Box<Expression>>,
 }
 
-/// JSONBExtractScalar
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONBExtractScalar {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub json_type: Option<Box<Expression>>,
 }
 
-/// JSONFormat
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONFormat {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
-//     #[serde(default)]
     pub is_json: Option<Box<Expression>>,
-//     #[serde(default)]
     pub to_json: Option<Box<Expression>>,
 }
 
-/// JSONArrayAppend
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONArrayAppend {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// JSONArrayContains
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONArrayContains {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub json_type: Option<Box<Expression>>,
 }
 
-/// JSONArrayInsert
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JSONArrayInsert {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// ParseJSON
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParseJSON {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// ParseUrl
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParseUrl {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub part_to_extract: Option<Box<Expression>>,
-//     #[serde(default)]
     pub key: Option<Box<Expression>>,
-//     #[serde(default)]
     pub permissive: Option<Box<Expression>>,
 }
 
-/// ParseIp
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParseIp {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub type_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub permissive: Option<Box<Expression>>,
 }
 
-/// ParseTime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParseTime {
     pub this: Box<Expression>,
     pub format: String,
 }
 
-/// ParseDatetime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParseDatetime {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
 }
 
-/// Map
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Map {
-//     #[serde(default)]
     pub keys: Vec<Expression>,
-//     #[serde(default)]
     pub values: Vec<Expression>,
 }
 
-/// MapCat
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MapCat {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// MapDelete
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MapDelete {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// MapInsert
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MapInsert {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub key: Option<Box<Expression>>,
-//     #[serde(default)]
     pub value: Option<Box<Expression>>,
-//     #[serde(default)]
     pub update_flag: Option<Box<Expression>>,
 }
 
-/// MapPick
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MapPick {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// ScopeResolution
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ScopeResolution {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
     pub expression: Box<Expression>,
 }
 
-/// Slice
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Slice {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub step: Option<Box<Expression>>,
 }
 
-/// VarMap
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VarMap {
-//     #[serde(default)]
     pub keys: Vec<Expression>,
-//     #[serde(default)]
     pub values: Vec<Expression>,
 }
 
-/// MatchAgainst
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MatchAgainst {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub modifier: Option<Box<Expression>>,
 }
 
-/// MD5Digest
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MD5Digest {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Monthname
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Monthname {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub abbreviated: Option<Box<Expression>>,
 }
 
-/// Ntile
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Ntile {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// Normalize
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Normalize {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub form: Option<Box<Expression>>,
-//     #[serde(default)]
     pub is_casefold: Option<Box<Expression>>,
 }
 
-/// Normal
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Normal {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub stddev: Option<Box<Expression>>,
-//     #[serde(default)]
     pub gen: Option<Box<Expression>>,
 }
 
-/// Predict
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Predict {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub params_struct: Option<Box<Expression>>,
 }
 
-/// MLTranslate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MLTranslate {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub params_struct: Option<Box<Expression>>,
 }
 
-/// FeaturesAtTime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FeaturesAtTime {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub time: Option<Box<Expression>>,
-//     #[serde(default)]
     pub num_rows: Option<Box<Expression>>,
-//     #[serde(default)]
     pub ignore_feature_nulls: Option<Box<Expression>>,
 }
 
-/// GenerateEmbedding
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GenerateEmbedding {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub params_struct: Option<Box<Expression>>,
-//     #[serde(default)]
     pub is_text: Option<Box<Expression>>,
 }
 
-/// MLForecast
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MLForecast {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
-//     #[serde(default)]
     pub params_struct: Option<Box<Expression>>,
 }
 
-/// ModelAttribute
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ModelAttribute {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// VectorSearch
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VectorSearch {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub column_to_search: Option<Box<Expression>>,
-//     #[serde(default)]
     pub query_table: Option<Box<Expression>>,
-//     #[serde(default)]
     pub query_column_to_search: Option<Box<Expression>>,
-//     #[serde(default)]
     pub top_k: Option<Box<Expression>>,
-//     #[serde(default)]
     pub distance_type: Option<Box<Expression>>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// Quantile
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Quantile {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub quantile: Option<Box<Expression>>,
 }
 
-/// ApproxQuantile
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxQuantile {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub quantile: Option<Box<Expression>>,
-//     #[serde(default)]
     pub accuracy: Option<Box<Expression>>,
-//     #[serde(default)]
     pub weight: Option<Box<Expression>>,
-//     #[serde(default)]
     pub error_tolerance: Option<Box<Expression>>,
 }
 
-/// ApproxPercentileEstimate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ApproxPercentileEstimate {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub percentile: Option<Box<Expression>>,
 }
 
-/// Randn
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Randn {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
 }
 
-/// Randstr
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Randstr {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub generator: Option<Box<Expression>>,
 }
 
-/// RangeN
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RangeN {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub each: Option<Box<Expression>>,
 }
 
-/// RangeBucket
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RangeBucket {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// ReadCSV
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReadCSV {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// ReadParquet
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReadParquet {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// Reduce
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Reduce {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub initial: Option<Box<Expression>>,
-//     #[serde(default)]
     pub merge: Option<Box<Expression>>,
-//     #[serde(default)]
     pub finish: Option<Box<Expression>>,
 }
 
-/// RegexpExtractAll
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpExtractAll {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub group: Option<Box<Expression>>,
-//     #[serde(default)]
     pub parameters: Option<Box<Expression>>,
-//     #[serde(default)]
     pub position: Option<Box<Expression>>,
-//     #[serde(default)]
     pub occurrence: Option<Box<Expression>>,
 }
 
-/// RegexpILike
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpILike {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub flag: Option<Box<Expression>>,
 }
 
-/// RegexpFullMatch
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpFullMatch {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub options: Vec<Expression>,
 }
 
-/// RegexpInstr
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpInstr {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub position: Option<Box<Expression>>,
-//     #[serde(default)]
     pub occurrence: Option<Box<Expression>>,
-//     #[serde(default)]
     pub option: Option<Box<Expression>>,
-//     #[serde(default)]
     pub parameters: Option<Box<Expression>>,
-//     #[serde(default)]
     pub group: Option<Box<Expression>>,
 }
 
-/// RegexpSplit
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpSplit {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub limit: Option<Box<Expression>>,
 }
 
-/// RegexpCount
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegexpCount {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub position: Option<Box<Expression>>,
-//     #[serde(default)]
     pub parameters: Option<Box<Expression>>,
 }
 
-/// RegrValx
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrValx {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrValy
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrValy {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrAvgy
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrAvgy {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrAvgx
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrAvgx {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrCount
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrCount {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrIntercept
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrIntercept {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrR2
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrR2 {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrSxx
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrSxx {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrSxy
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrSxy {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrSyy
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrSyy {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// RegrSlope
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegrSlope {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// SafeAdd
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SafeAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// SafeDivide
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SafeDivide {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// SafeMultiply
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SafeMultiply {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// SafeSubtract
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SafeSubtract {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// SHA2
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SHA2 {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub length: Option<i64>,
 }
 
-/// SHA2Digest
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SHA2Digest {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub length: Option<i64>,
 }
 
-/// SortArray
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SortArray {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub asc: Option<Box<Expression>>,
-//     #[serde(default)]
     pub nulls_first: Option<Box<Expression>>,
 }
 
-/// SplitPart
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SplitPart {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub delimiter: Option<Box<Expression>>,
-//     #[serde(default)]
     pub part_index: Option<Box<Expression>>,
 }
 
-/// SUBSTRING_INDEX(str, delim, count)
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SubstringIndex {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub delimiter: Option<Box<Expression>>,
-//     #[serde(default)]
     pub count: Option<Box<Expression>>,
 }
 
-/// StandardHash
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StandardHash {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// StrPosition
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StrPosition {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub substr: Option<Box<Expression>>,
-//     #[serde(default)]
     pub position: Option<Box<Expression>>,
-//     #[serde(default)]
     pub occurrence: Option<Box<Expression>>,
 }
 
-/// Search
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Search {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub json_scope: Option<Box<Expression>>,
-//     #[serde(default)]
     pub analyzer: Option<Box<Expression>>,
-//     #[serde(default)]
     pub analyzer_options: Option<Box<Expression>>,
-//     #[serde(default)]
     pub search_mode: Option<Box<Expression>>,
 }
 
-/// SearchIp
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SearchIp {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// StrToDate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StrToDate {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// StrToTime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StrToTime {
     pub this: Box<Expression>,
     pub format: String,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
-//     #[serde(default)]
     pub target_type: Option<Box<Expression>>,
 }
 
-/// StrToUnix
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StrToUnix {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub format: Option<String>,
 }
 
-/// StrToMap
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StrToMap {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub pair_delim: Option<Box<Expression>>,
-//     #[serde(default)]
     pub key_value_delim: Option<Box<Expression>>,
-//     #[serde(default)]
     pub duplicate_resolution_callback: Option<Box<Expression>>,
 }
 
-/// NumberToStr
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NumberToStr {
     pub this: Box<Expression>,
     pub format: String,
-//     #[serde(default)]
     pub culture: Option<Box<Expression>>,
 }
 
-/// FromBase
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FromBase {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Stuff
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Stuff {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub start: Option<Box<Expression>>,
-//     #[serde(default)]
     pub length: Option<i64>,
     pub expression: Box<Expression>,
 }
 
-/// TimeToStr
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeToStr {
     pub this: Box<Expression>,
     pub format: String,
-//     #[serde(default)]
     pub culture: Option<Box<Expression>>,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
 }
 
-/// TimeStrToTime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeStrToTime {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
 }
 
-/// TsOrDsAdd
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TsOrDsAdd {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
-//     #[serde(default)]
     pub return_type: Option<Box<Expression>>,
 }
 
-/// TsOrDsDiff
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TsOrDsDiff {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub unit: Option<String>,
 }
 
-/// TsOrDsToDate
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TsOrDsToDate {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// TsOrDsToTime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TsOrDsToTime {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
-//     #[serde(default)]
     pub safe: Option<Box<Expression>>,
 }
 
-/// Unhex
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Unhex {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// Uniform
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Uniform {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub gen: Option<Box<Expression>>,
-//     #[serde(default)]
     pub seed: Option<Box<Expression>>,
 }
 
-/// UnixToStr
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UnixToStr {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub format: Option<String>,
 }
 
-/// UnixToTime
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UnixToTime {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub scale: Option<i64>,
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
-//     #[serde(default)]
     pub hours: Option<Box<Expression>>,
-//     #[serde(default)]
     pub minutes: Option<Box<Expression>>,
-//     #[serde(default)]
     pub format: Option<String>,
-//     #[serde(default)]
     pub target_type: Option<Box<Expression>>,
 }
 
-/// Uuid
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Uuid {
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub name: Option<String>,
-//     #[serde(default)]
     pub is_string: Option<Box<Expression>>,
 }
 
-/// TimestampFromParts
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimestampFromParts {
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
-//     #[serde(default)]
     pub milli: Option<Box<Expression>>,
-//     #[serde(default)]
     pub this: Option<Box<Expression>>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// TimestampTzFromParts
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimestampTzFromParts {
-//     #[serde(default)]
     pub zone: Option<Box<Expression>>,
 }
 
-/// Corr
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Corr {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub null_on_zero_variance: Option<Box<Expression>>,
 }
 
-/// WidthBucket
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WidthBucket {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub min_value: Option<Box<Expression>>,
-//     #[serde(default)]
     pub max_value: Option<Box<Expression>>,
-//     #[serde(default)]
     pub num_buckets: Option<Box<Expression>>,
-//     #[serde(default)]
     pub threshold: Option<Box<Expression>>,
 }
 
-/// CovarSamp
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CovarSamp {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// CovarPop
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CovarPop {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
 }
 
-/// Week
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Week {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub mode: Option<Box<Expression>>,
 }
 
-/// XMLElement
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct XMLElement {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
-//     #[serde(default)]
     pub evalname: Option<Box<Expression>>,
 }
 
-/// XMLGet
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct XMLGet {
     pub this: Box<Expression>,
     pub expression: Box<Expression>,
-//     #[serde(default)]
     pub instance: Option<Box<Expression>>,
 }
 
-/// XMLTable
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct XMLTable {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub namespaces: Option<Box<Expression>>,
-//     #[serde(default)]
     pub passing: Option<Box<Expression>>,
-//     #[serde(default)]
     pub columns: Vec<Expression>,
-//     #[serde(default)]
     pub by_ref: Option<Box<Expression>>,
 }
 
-/// XMLKeyValueOption
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct XMLKeyValueOption {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub expression: Option<Box<Expression>>,
 }
 
-/// Zipf
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Zipf {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub elementcount: Option<Box<Expression>>,
-//     #[serde(default)]
     pub gen: Option<Box<Expression>>,
 }
 
-/// Merge
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Merge {
     pub this: Box<Expression>,
     pub using: Box<Expression>,
-//     #[serde(default)]
     pub on: Option<Box<Expression>>,
-//     #[serde(default)]
     pub using_cond: Option<Box<Expression>>,
-//     #[serde(default)]
     pub whens: Option<Box<Expression>>,
-//     #[serde(default)]
     pub with_: Option<Box<Expression>>,
-//     #[serde(default)]
     pub returning: Option<Box<Expression>>,
 }
 
-/// When
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct When {
-//     #[serde(default)]
     pub matched: Option<Box<Expression>>,
-//     #[serde(default)]
     pub source: Option<Box<Expression>>,
-//     #[serde(default)]
     pub condition: Option<Box<Expression>>,
     pub then: Box<Expression>,
 }
 
-/// Wraps around one or more WHEN [NOT] MATCHED [...] clauses.
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Whens {
-//     #[serde(default)]
     pub expressions: Vec<Expression>,
 }
 
-/// NextValueFor
-// #[derive(polyglot_sql_ast_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NextValueFor {
     pub this: Box<Expression>,
-//     #[serde(default)]
     pub order: Option<Box<Expression>>,
 }
